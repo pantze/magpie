@@ -6,9 +6,9 @@
 struct PressedKey {
   uint8_t channel = 1;
   uint8_t note = 0;
-  uint8_t velocity;
-  bool isPressed;
-  Voice* pVoice;
+  uint8_t velocity = 0;
+  bool isPressed = false;
+  Voice* pVoice = NULL;
 };
 
 const static int KEY_BUFFER_SIZE = 16;
@@ -98,6 +98,7 @@ class KeyboardController {
         if (oldestKey == -1) {
           TRACE1("(Ch:%d) ERROR: Faled to allocate key without any key pressed\n", channel);
           dumpKeyBuffer();
+          return;
         }
 
         keyBuffer[oldestKey].pVoice->StopPlaying();
@@ -161,6 +162,8 @@ class KeyboardController {
             continue;
 
           previous.pVoice = synth.allocateVoice(channel);
+          if (previous.pVoice == NULL)
+            break;
           previous.pVoice->PlayNote(previous.note, previous.velocity);
           //TRACE2("**Restore key note (%d) / Voice=%d\n", previous.note, previous.pVoice->id);
           delay(10);

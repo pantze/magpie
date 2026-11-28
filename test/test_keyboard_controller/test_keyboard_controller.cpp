@@ -1,0 +1,91 @@
+#include <Arduino.h>
+
+// Avoid requiring an optional Unity configuration header unless it is explicitly provided.
+#ifdef UNITY_INCLUDE_CONFIG_H
+#undef UNITY_INCLUDE_CONFIG_H
+#endif
+#include <unity.h>
+
+#include "../../src/Utils.h"
+#include "../../src/KeyboardController.h"
+
+namespace {
+PolySynth synth;
+KeyboardController* keyboard = NULL;
+
+void resetKeyboard(uint8_t channel = 1) {
+  synth.setMode(PolyModes::Poly8, channel);
+  synth.handleControlChange(channel, MidiControlMessage::GlideSwitch, 0);
+  delete keyboard;
+  keyboard = new KeyboardController(synth);
+}
+}
+
+void setUp(void) {
+  resetKeyboard();
+}
+
+void tearDown(void) {
+  if (keyboard != NULL) {
+    for (int note = 6; note < 108; ++note) {
+      keyboard->handleNoteOff(1, note, 0);
+    }
+  }
+  delete keyboard;
+  keyboard = NULL;
+}
+
+void test_handle_note_on_plays_valid_note(void) {
+  keyboard->handleNoteOn(1, 60, 100);
+
+  Voice* remainingVoice = synth.allocateVoice(1);
+  TEST_ASSERT_NOT_NULL_MESSAGE(remainingVoice, "A valid note should allocate one voice");
+}
+
+void test_handle_note_off_stops_playing_note(void) {
+  keyboard->handleNoteOn(1, 60, 100);
+  keyboard->handleNoteOff(1, 60, 0);
+
+  Voice* releasedVoice = synth.allocateVoice(1);
+  TEST_ASSERT_NOT_NULL_MESSAGE(releasedVoice, "Note off should release the voice");
+}
+
+void test_out_of_range_notes_are_ignored(void) {
+  keyboard->handleNoteOn(1, 5, 100);
+  keyboard->handleNoteOn(1, 108, 100);
+
+  Voice* availableVoice = synth.allocateVoice(1);
+  TEST_ASSERT_NOT_NULL_MESSAGE(availableVoice, "Out-of-range notes must not allocate a voice");
+}
+
+void test_mono_mode_replaces_oldest_playing_key(void) {
+  resetKeyboard();
+  synth.setMode(PolyModes::Mono, 1);
+  synth.handleControlChange(1, MidiControlMessage::GlideSwitch, 0);
+
+  keyboard->handleNoteOn(1, 60, 100);
+  keyboard->handleNoteOn(1, 62, 100);
+
+  Voice* voice = synth.allocateVoice(1);
+  TEST_ASSERT_NULL_MESSAGE(voice, "The newest note should keep the mono voice allocated");
+
+  keyboard->handleNoteOff(1, 62, 0);
+  voice = synth.allocateVoice(1);
+  TEST_ASSERT_NULL_MESSAGE(voice, "Releasing the newest note should restore the older held key");
+
+  keyboard->handleNoteOff(1, 60, 0);
+  voice = synth.allocateVoice(1);
+  TEST_ASSERT_NOT_NULL_MESSAGE(voice, "Releasing the older held key should free the voice");
+}
+
+void setup(void) {
+  delay(2000);
+  UNITY_BEGIN();
+  RUN_TEST(test_handle_note_on_plays_valid_note);
+  RUN_TEST(test_handle_note_off_stops_playing_note);
+  RUN_TEST(test_out_of_range_notes_are_ignored);
+  RUN_TEST(test_mono_mode_replaces_oldest_playing_key);
+  UNITY_END();
+}
+
+void loop(void) {}
