@@ -85,14 +85,17 @@ void test_sequencer_advances_four_tracks_on_internal_tempo(void) {
   const uint32_t startTime = 1000;
 
   sequencer.start(startTime);
+  TEST_ASSERT_EQUAL_UINT8(0, sequencer.currentStepIndex());
   for (uint8_t channel = 1; channel <= 4; channel++)
     TEST_ASSERT_NULL(synth.allocateVoice(channel));
 
   sequencer.update(startTime + 124999);
+  TEST_ASSERT_EQUAL_UINT8(0, sequencer.currentStepIndex());
   for (uint8_t channel = 1; channel <= 4; channel++)
     TEST_ASSERT_NULL(synth.allocateVoice(channel));
 
   sequencer.update(startTime + 125000);
+  TEST_ASSERT_EQUAL_UINT8(1, sequencer.currentStepIndex());
   for (uint8_t channel = 1; channel <= 4; channel++) {
     Voice* voice = synth.allocateVoice(channel);
     if (channel == 3)

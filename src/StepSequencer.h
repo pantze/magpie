@@ -105,6 +105,10 @@ class StepSequencer {
       nextStepMicros += STEP_DURATION_MICROS;
     }
 
+    uint8_t currentStepIndex() const {
+      return currentStep;
+    }
+
     float midiClockPulseDurationMs() const {
       return 60000.0f / (BPM * 24.0f);
     }

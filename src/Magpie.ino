@@ -10,11 +10,15 @@
 #define MIDI_PORT1_NAME {'M', 'K', 'V', '0' ,'1' ,' ' ,' ' ,' '}
 #define MIDI_PORT1_NAME_LEN 8
 
+const byte SEQUENCER_STEP_CC = 113;
+const byte SEQUENCER_FEEDBACK_CHANNEL = 16;
+
 MIDI_CREATE_INSTANCE(HardwareSerial, Serial1, MIDI);
 PolySynth synth;
 KeyboardController keyboard(synth);
 PatchManager patchMgr;
 StepSequencer sequencer(synth, global.channel);
+byte lastReportedStep = 0xFF;
 
 unsigned long pulseStart = 0;
 unsigned long pulseCounter = 0;
@@ -76,6 +80,11 @@ void loop() {
   MIDI.read();
   usbMIDI.read();
   sequencer.update(micros());
+  byte currentStep = sequencer.currentStepIndex();
+  if (currentStep != lastReportedStep) {
+    usbMIDI.sendControlChange(SEQUENCER_STEP_CC, currentStep, SEQUENCER_FEEDBACK_CHANNEL);
+    lastReportedStep = currentStep;
+  }
   synth.update();
 
   counter++;
