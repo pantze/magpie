@@ -149,6 +149,34 @@ void test_sequencer_records_note_to_next_step(void) {
   sequencer.stop();
 }
 
+void test_sequencer_tempo_cc_changes_step_duration(void) {
+  synth.setMode(PolyModes::Multi8, 1);
+  StepSequencer sequencer(synth, 1);
+  const uint32_t startTime = 1000;
+
+  TEST_ASSERT_EQUAL_UINT16(120, sequencer.tempoBpm());
+  sequencer.start(startTime);
+  TEST_ASSERT_TRUE(sequencer.handleEditorControlChange(MidiControlMessage::SequencerTempo, 0));
+  TEST_ASSERT_EQUAL_UINT16(40, sequencer.tempoBpm());
+
+  sequencer.update(startTime + 124999);
+  TEST_ASSERT_EQUAL_UINT8(0, sequencer.currentStepIndex());
+  sequencer.update(startTime + 125000);
+  TEST_ASSERT_EQUAL_UINT8(1, sequencer.currentStepIndex());
+
+  TEST_ASSERT_TRUE(sequencer.handleEditorControlChange(MidiControlMessage::SequencerTempo, 127));
+  TEST_ASSERT_EQUAL_UINT16(240, sequencer.tempoBpm());
+  sequencer.update(startTime + 499999);
+  TEST_ASSERT_EQUAL_UINT8(1, sequencer.currentStepIndex());
+  sequencer.update(startTime + 500000);
+  TEST_ASSERT_EQUAL_UINT8(2, sequencer.currentStepIndex());
+  sequencer.update(startTime + 562499);
+  TEST_ASSERT_EQUAL_UINT8(2, sequencer.currentStepIndex());
+  sequencer.update(startTime + 562500);
+  TEST_ASSERT_EQUAL_UINT8(3, sequencer.currentStepIndex());
+  sequencer.stop();
+}
+
 void setup(void) {
   delay(2000);
   UNITY_BEGIN();
@@ -159,6 +187,7 @@ void setup(void) {
   RUN_TEST(test_sequencer_advances_four_tracks_on_internal_tempo);
   RUN_TEST(test_sequencer_cc_edits_selected_step);
   RUN_TEST(test_sequencer_records_note_to_next_step);
+  RUN_TEST(test_sequencer_tempo_cc_changes_step_duration);
   UNITY_END();
 }
 

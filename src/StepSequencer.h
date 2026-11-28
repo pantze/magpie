@@ -8,8 +8,9 @@ class StepSequencer {
   private:
     static const uint8_t TRACK_COUNT = 4;
     static const uint8_t STEP_COUNT = 16;
-    static const uint16_t BPM = 120;
-    static const uint32_t STEP_DURATION_MICROS = 60000000UL / (BPM * 4UL);
+    static const uint16_t DEFAULT_BPM = 120;
+    static const uint16_t MIN_BPM = 40;
+    static const uint16_t MAX_BPM = 240;
     static const uint8_t VELOCITY = 100;
 
     struct Step {
@@ -28,9 +29,14 @@ class StepSequencer {
     uint8_t currentStep = 0;
     uint8_t selectedTrack = 0;
     uint8_t selectedStep = 0;
+    uint16_t bpm = DEFAULT_BPM;
     uint32_t nextStepMicros = 0;
     bool running = false;
     bool recording = false;
+
+    uint32_t stepDurationMicros() const {
+      return 60000000UL / (static_cast<uint32_t>(bpm) * 4UL);
+    }
 
     void releaseActiveVoices() {
       for (uint8_t i = 0; i < TRACK_COUNT; i++) {
@@ -91,7 +97,7 @@ class StepSequencer {
       currentStep = 0;
       running = true;
       playCurrentStep();
-      nextStepMicros = nowMicros + STEP_DURATION_MICROS;
+      nextStepMicros = nowMicros + stepDurationMicros();
     }
 
     void resume(uint32_t nowMicros) {
@@ -100,7 +106,7 @@ class StepSequencer {
 
       running = true;
       playCurrentStep();
-      nextStepMicros = nowMicros + STEP_DURATION_MICROS;
+      nextStepMicros = nowMicros + stepDurationMicros();
     }
 
     void stop() {
@@ -113,7 +119,7 @@ class StepSequencer {
         return;
 
       advanceStep();
-      nextStepMicros += STEP_DURATION_MICROS;
+      nextStepMicros += stepDurationMicros();
     }
 
     uint8_t currentStepIndex() const {
@@ -122,6 +128,10 @@ class StepSequencer {
 
     bool handleEditorControlChange(uint8_t control, uint8_t value) {
       switch (control) {
+        case MidiControlMessage::SequencerTempo:
+          bpm = MIN_BPM +
+            (static_cast<uint32_t>(value) * (MAX_BPM - MIN_BPM) + 63) / 127;
+          return true;
         case MidiControlMessage::SequencerTrackSelect:
           if (value < TRACK_COUNT)
             selectedTrack = value;
@@ -175,6 +185,10 @@ class StepSequencer {
       return recording;
     }
 
+    uint16_t tempoBpm() const {
+      return bpm;
+    }
+
     uint8_t stepNote(uint8_t track, uint8_t step) const {
       if (track >= TRACK_COUNT || step >= STEP_COUNT)
         return 0;
@@ -188,6 +202,6 @@ class StepSequencer {
     }
 
     float midiClockPulseDurationMs() const {
-      return 60000.0f / (BPM * 24.0f);
+      return 60000.0f / (bpm * 24.0f);
     }
 };

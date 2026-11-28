@@ -66,6 +66,7 @@ zero-based; track 0 maps to synth channel 1, through track 3 on channel 4.
 
 | CC | Function | Values / behavior |
 | ---: | --- | --- |
+| 111 | Sequencer tempo | Channel 16 only. Maps CC 0–127 linearly to 40–240 BPM. |
 | 114 | Select track | 0–3. |
 | 115 | Select step | 0–15. |
 | 116 | Set note | 0 clears the step; 1–127 sets its MIDI note. |
@@ -93,8 +94,11 @@ in the source but currently have no control-change behavior.
 | Stop | Stops the sequencer and releases its notes. |
 | Clock | Updates the LFO MIDI-sync timing when received. It does not clock the sequencer. |
 
-The sequencer runs from its internal 120 BPM clock, independent of incoming MIDI
-Clock messages. Its four tracks advance together every sixteenth note.
+The sequencer runs from its internal clock, initially at 120 BPM. CC 111 on
+channel 16 changes its tempo from 40 to 240 BPM. The current step interval is
+not rescheduled; the new tempo applies to the interval after the next step
+boundary. Incoming MIDI Clock messages do not clock the sequencer. Its four
+tracks advance together every sixteenth note.
 
 ### USB MIDI output
 
