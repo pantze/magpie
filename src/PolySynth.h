@@ -1,13 +1,8 @@
 #pragma once
-#include <Audio.h>
 #include <math.h>
 #include "Globals.h"
 #include "Voice.h"
 #include <Audio.h>
-#include <Wire.h>
-#include <SPI.h>
-#include <SD.h>
-#include <SerialFlash.h>
 
 const static int NUMBER_OF_VOICES = 4;
 
@@ -50,6 +45,205 @@ class PolySynth {
       int polyMode;
       int channelVoiceLimit[MIDI_CHANNELS + 1];
       bool glideSwitch[MIDI_CHANNELS + 1];
+
+      float envelopeTime(float normalizedValue) {
+        return 3000.0 * pow(normalizedValue, 2.0) + 1.0;
+      }
+
+      bool handleEnvelopeControlChange(byte channel, byte control, float value) {
+        switch (control) {
+          case MidiControlMessage::AmpEnvAttack:
+            value = envelopeTime(value);
+            TRACE2("(Ch:%d) CC-AmpEnvAttack=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setAmpEnvAttack(value));
+            break;
+          case MidiControlMessage::AmpEnvDecay:
+            value = envelopeTime(value);
+            TRACE2("(Ch:%d) CC-AmpEnvDecay=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setAmpEnvDecay(value));
+            break;
+          case MidiControlMessage::AmpEnvRelease:
+            value = envelopeTime(value);
+            TRACE2("(Ch:%d) CC-AmpEnvRelease=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setAmpEnvRelease(value));
+            break;
+          case MidiControlMessage::AmpEnvSustain:
+            TRACE2("(Ch:%d) CC-AmpEnvSustain=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setAmpEnvSustain(value));
+            break;
+          case MidiControlMessage::FilterEnvAttack:
+            value = envelopeTime(value);
+            TRACE2("(Ch:%d) CC-FilterEnvAttack=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setFilterEnvAttack(value));
+            break;
+          case MidiControlMessage::FilterEnvDecay:
+            value = envelopeTime(value);
+            TRACE2("(Ch:%d) CC-FilterEnvDecay=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setFilterEnvDecay(value));
+            break;
+          case MidiControlMessage::FilterEnvRelease:
+            value = envelopeTime(value);
+            TRACE2("(Ch:%d) CC-FilterEnvRelease=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setFilterEnvRelease(value));
+            break;
+          case MidiControlMessage::FilterEnvSustain:
+            TRACE2("(Ch:%d) CC-FilterEnvSustain=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setFilterEnvSustain(value));
+            break;
+          case MidiControlMessage::PitchEnvAmount:
+            value = value * 2.0 - 1.0;
+            TRACE2("(Ch:%d) CC-PitchEnvAmount=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setPitchEnvAmount(value));
+            break;
+          case MidiControlMessage::PitchEnvAttack:
+            value = envelopeTime(value);
+            TRACE2("(Ch:%d) CC-PitchEnvAttack=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setPitchEnvAttack(value));
+            break;
+          case MidiControlMessage::PitchEnvDecay:
+            value = envelopeTime(value);
+            TRACE2("(Ch:%d) CC-PitchEnvDecay=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setPitchEnvDecay(value));
+            break;
+          case MidiControlMessage::PitchEnvRelease:
+            value = envelopeTime(value);
+            TRACE2("(Ch:%d) CC-PitchEnvRelease=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setPitchEnvRelease(value));
+            break;
+          case MidiControlMessage::PitchEnvSustain:
+            TRACE2("(Ch:%d) CC-PitchEnvSustain=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setPitchEnvSustain(value));
+            break;
+          default:
+            return false;
+        }
+
+        return true;
+      }
+
+      bool handleLfoControlChange(byte channel, byte control, byte rawValue, float normalizedValue) {
+        uint8_t value;
+
+        switch (control) {
+          case MidiControlMessage::LfoShape:
+            value = rawValue * 0.023622;
+            FOR_ALL_CHANNEL_VOICES(channel, setLfoShape(value));
+            TRACE2("(Ch:%d) CC-LfoShape: %d\n", channel, value);
+            break;
+          case MidiControlMessage::LfoMidiSynch:
+            value = rawValue / 64;
+            FOR_ALL_CHANNEL_VOICES(channel, setLfoMidiSynch(value == 1));
+            TRACE2("(Ch:%d) CC-LfoMidiSynch: %d\n", channel, value);
+            break;
+          case MidiControlMessage::LfoMidiSynchDivision:
+            value = rawValue * 0.165354;
+            FOR_ALL_CHANNEL_VOICES(channel, setLfoMidiSynchDivision(value));
+            TRACE2("(Ch:%d) CC-LfoMidiSynchDivision: %d\n", channel, value);
+            break;
+          case MidiControlMessage::LfoOsc2Modulation:
+            value = rawValue / 64;
+            FOR_ALL_CHANNEL_VOICES(channel, setLfoOsc2Modulation(value == 1));
+            TRACE2("(Ch:%d) CC-LfoOsc2Modulation: %d\n", channel, value);
+            break;
+          case MidiControlMessage::LfoFrequency:
+            normalizedValue = pow(normalizedValue, 3) * 100;
+            FOR_ALL_CHANNEL_VOICES(channel, setLfoFrequency(normalizedValue));
+            TRACE2("(Ch:%d) CC-LfoFrequency=%f\n", channel, normalizedValue);
+            break;
+          case MidiControlMessage::LfoPitchAmount:
+            normalizedValue = pow(normalizedValue, 3);
+            FOR_ALL_CHANNEL_VOICES(channel, setLfoPitchAmount(normalizedValue));
+            TRACE2("(Ch:%d) CC-LfoPitchAmount=%f\n", channel, normalizedValue);
+            break;
+          case MidiControlMessage::LfoCutoffAmount:
+            FOR_ALL_CHANNEL_VOICES(channel, setLfoCutoffAmount(normalizedValue * 2));
+            TRACE2("(Ch:%d) CC-LfoCutoffAmount=%f\n", channel, normalizedValue);
+            break;
+          case MidiControlMessage::LfoResonanceAmount:
+            FOR_ALL_CHANNEL_VOICES(channel, setLfoResonanceAmount(normalizedValue));
+            TRACE2("(Ch:%d) CC-LfoResonanceAmount: %f\n", channel, normalizedValue);
+            break;
+          default:
+            return false;
+        }
+
+        return true;
+      }
+
+      bool handleFilterAndOscillatorControlChange(byte channel, byte control, byte rawValue, float value) {
+        switch (control) {
+          case MidiControlMessage::Detune:
+            value = pow((value * 2) - 1, 3);
+            TRACE2("(Ch:%d) CC-Detune: %f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setDetuning(value));
+            break;
+          case MidiControlMessage::FilterCutoff:
+            value = pow(value, 2);
+            TRACE2("(Ch:%d) CC-FilterCutoff: %f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setFilterCutoff(value));
+            break;
+          case MidiControlMessage::FilterResonance:
+            value = 2 * value;
+            TRACE2("(Ch:%d) CC-FilterResonance=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setFilterResonance(value));
+            break;
+          case MidiControlMessage::FilterEnvAmount:
+            value = pow(value * 2 - 1, 3);
+            TRACE2("(Ch:%d) CC-FilterEnvAmount=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setFilterEnvAmount(value));
+            break;
+          case MidiControlMessage::OscMix:
+            TRACE2("(Ch:%d) CC-OscMix=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setOscMix(value));
+            break;
+          case MidiControlMessage::NoiseMix:
+            TRACE2("(Ch:%d) CC-NoiseMix=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setNoiseMix(value));
+            break;
+          case MidiControlMessage::Osc1Shape:
+            rawValue = rawValue * 0.03937;
+            TRACE2("(Ch:%d) CC-Osc1Shape=%d\n", channel, rawValue);
+            FOR_ALL_CHANNEL_VOICES(channel, setOsc1Shape(rawValue));
+            break;
+          case MidiControlMessage::Osc2Shape:
+            rawValue = rawValue * 0.03937;
+            TRACE2("(Ch:%d) CC-Osc2Shape=%d\n", channel, rawValue);
+            FOR_ALL_CHANNEL_VOICES(channel, setOsc2Shape(rawValue));
+            break;
+          case MidiControlMessage::PulseWidth:
+            TRACE2("(Ch:%d) CC-PulseWidth=%f\n", channel, value);
+            FOR_ALL_CHANNEL_VOICES(channel, setPulseWidth(value));
+            break;
+          default:
+            return false;
+        }
+
+        return true;
+      }
+
+      bool handleGlideControlChange(byte channel, byte control, byte rawValue, float value) {
+        switch (control) {
+          case MidiControlMessage::GlideRate:
+            FOR_ALL_CHANNEL_VOICES(channel, setGlideRate(value));
+            TRACE2("(Ch:%d) CC-GlideRate: %f\n", channel, value);
+            break;
+          case MidiControlMessage::GlideSwitch:
+            rawValue = rawValue / 64;
+            FOR_ALL_CHANNEL_VOICES(channel, setGlideSwitch(rawValue == 1));
+            TRACE2("(Ch:%d) CC-GlideSwitch: %d\n", channel, rawValue);
+            glideSwitch[channel] = (rawValue == 1);
+            break;
+          case MidiControlMessage::GlideType:
+            rawValue = rawValue / 42.33;
+            FOR_ALL_CHANNEL_VOICES(channel, setGlideType(rawValue));
+            TRACE2("(Ch:%d) CC-GlideType: %d\n", channel, rawValue);
+            break;
+          default:
+            return false;
+        }
+
+        return true;
+      }
 
   public:
       void setup(uint8_t channel) {
@@ -178,175 +372,24 @@ class PolySynth {
       }
       
       void handleControlChange(byte channel, byte control, byte value) {
-        //TRACE3("ControlChange(Ch=%d CC=%d Val=%d)\n", channel, control, value);
-        float fvalue = value * DIV127;
+        float normalizedValue = value * DIV127;
 
-        switch (control)
-        {
-          case MidiControlMessage::Volume:
-            sgtl5000_1.volume(fvalue);
-            TRACE2("(Ch:%d) CC-Volume: %f\n", channel, fvalue);
-            break;
-          case MidiControlMessage::Detune:
-            fvalue = pow((fvalue * 2) - 1, 3);
-            TRACE2("(Ch:%d) CC-Detune: %f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setDetuning(fvalue));
-            break;
-          case MidiControlMessage::FilterCutoff:
-            fvalue = pow(fvalue, 2);
-            TRACE2("(Ch:%d) CC-FilterCutoff: %f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setFilterCutoff(fvalue));
-            break;
-          case MidiControlMessage::FilterResonance:
-            fvalue = 2 * fvalue;
-            TRACE2("(Ch:%d) CC-FilterResonance=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setFilterResonance(fvalue));
-            break;
-          case MidiControlMessage::FilterEnvAmount:
-            fvalue = pow(fvalue * 2 - 1, 3); // -1.0 to 1.0
-            TRACE2("(Ch:%d) CC-FilterEnvAmount=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setFilterEnvAmount(fvalue));
-            break;
-          case MidiControlMessage::OscMix:
-            TRACE2("(Ch:%d) CC-OscMix=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setOscMix(fvalue));
-            break;
-          case MidiControlMessage::NoiseMix:
-            TRACE2("(Ch:%d) CC-NoiseMix=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setNoiseMix(fvalue));
-            break;
-          case MidiControlMessage::Osc1Shape:
-            value = value * 0.03937;
-            TRACE2("(Ch:%d) CC-Osc1Shape=%d\n", channel, value);
-            FOR_ALL_CHANNEL_VOICES(channel, setOsc1Shape(value));
-            break;
-          case MidiControlMessage::Osc2Shape:
-            value = value * 0.03937;
-            TRACE2("(Ch:%d) CC-Osc2Shape=%d\n", channel, value);
-            FOR_ALL_CHANNEL_VOICES(channel, setOsc2Shape(value));
-            break;
-          case MidiControlMessage::PulseWidth:
-            TRACE2("(Ch:%d) CC-PulseWidth=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setPulseWidth(fvalue));
-            break;
-          case MidiControlMessage::AmpEnvAttack:
-            fvalue = 3000.0 * pow(fvalue, 2.0) + 1;
-            TRACE2("(Ch:%d) CC-AmpEnvAttack=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setAmpEnvAttack(fvalue));
-            break;
-          case MidiControlMessage::AmpEnvDecay:
-            fvalue = 3000.0 * pow(fvalue, 2) + 1;
-            TRACE2("(Ch:%d) CC-AmpEnvDecay=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setAmpEnvDecay(fvalue));
-            break;
-          case MidiControlMessage::AmpEnvRelease:
-            fvalue = 3000.0 * pow(fvalue, 2) + 1;
-            TRACE2("(Ch:%d) CC-AmpEnvRelease=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setAmpEnvRelease(fvalue));
-            break;
-          case MidiControlMessage::AmpEnvSustain:
-            TRACE2("(Ch:%d) CC-AmpEnvSustain=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setAmpEnvSustain(fvalue));
-            break;
-          case MidiControlMessage::FilterEnvAttack:
-            fvalue = 3000 * pow(fvalue, 2) + 1;
-            TRACE2("(Ch:%d) CC-FilterEnvAttack=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setFilterEnvAttack(fvalue));
-            break;
-          case MidiControlMessage::FilterEnvDecay:
-            fvalue = 3000 * pow(fvalue, 2) + 1;
-            TRACE2("(Ch:%d) CC-FilterEnvDecay=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setFilterEnvDecay(fvalue));
-            break;
-          case MidiControlMessage::FilterEnvRelease:
-            fvalue = 3000 * pow(fvalue, 2) + 1;
-            TRACE2("(Ch:%d) CC-FilterEnvRelease=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setFilterEnvRelease(fvalue));
-            break;
-          case MidiControlMessage::FilterEnvSustain:
-            TRACE2("(Ch:%d) CC-FilterEnvSustain=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setFilterEnvSustain(fvalue));
-            break;
-          case MidiControlMessage::PitchEnvAmount:
-            fvalue = fvalue*2.0 - 1.0;
-            //fvalue = pow(fvalue * 2 - 1, 3); // -1.0 to 1.0
-            TRACE2("(Ch:%d) CC-PitchEnvAmount=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setPitchEnvAmount(fvalue));
-            break;
-          case MidiControlMessage::PitchEnvAttack:
-            fvalue = 3000 * pow(fvalue, 2) + 1;
-            TRACE2("(Ch:%d) CC-PitchEnvAttack=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setPitchEnvAttack(fvalue));
-            break;
-          case MidiControlMessage::PitchEnvDecay:
-            fvalue = 3000 * pow(fvalue, 2) + 1;
-            TRACE2("(Ch:%d) CC-PitchEnvDecay=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setPitchEnvDecay(fvalue));
-            break;
-          case MidiControlMessage::PitchEnvRelease:
-            fvalue = 3000 * pow(fvalue, 2) + 1;
-            TRACE2("(Ch:%d) CC-PitchEnvRelease=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setPitchEnvRelease(fvalue));
-            break;
-          case MidiControlMessage::PitchEnvSustain:
-            TRACE2("(Ch:%d) CC-PitchEnvSustain=%f\n", channel, fvalue);
-            FOR_ALL_CHANNEL_VOICES(channel, setPitchEnvSustain(fvalue));
-            break;
-          case MidiControlMessage::LfoShape:
-            value = value * 0.023622; // 0 == Sine, 1 == Triangle, 2 = Pulse
-            FOR_ALL_CHANNEL_VOICES(channel, setLfoShape(value));
-            TRACE2("(Ch:%d) CC-LfoShape: %d\n", channel, value);
-            break;
-          case MidiControlMessage::LfoMidiSynch:
-            value = value / 64; // on-off
-            FOR_ALL_CHANNEL_VOICES(channel, setLfoMidiSynch(value == 1));
-            TRACE2("(Ch:%d) CC-LfoMidiSynch: %d\n", channel, value);
-            break;
-          case MidiControlMessage::LfoMidiSynchDivision:
-            value = value * 0.165354; // 0-20
-            FOR_ALL_CHANNEL_VOICES(channel, setLfoMidiSynchDivision(value));
-            TRACE2("(Ch:%d) CC-LfoMidiSynchDivision: %d\n", channel, value);
-            break;
-          case MidiControlMessage::LfoOsc2Modulation:
-            value = value / 64; // on-off
-            FOR_ALL_CHANNEL_VOICES(channel, setLfoOsc2Modulation(value == 1));
-            TRACE2("(Ch:%d) CC-LfoOsc2Modulation: %d\n", channel, value);
-            break;
-          case MidiControlMessage::LfoFrequency:
-            fvalue = pow(fvalue, 3) * 100; // 0-100 Hz
-            FOR_ALL_CHANNEL_VOICES(channel, setLfoFrequency(fvalue));
-            TRACE2("(Ch:%d) CC-LfoFrequency=%f\n", channel, fvalue);
-            break;
-          case MidiControlMessage::LfoPitchAmount:
-            fvalue = pow(fvalue, 3);
-            FOR_ALL_CHANNEL_VOICES(channel, setLfoPitchAmount(fvalue));
-            TRACE2("(Ch:%d) CC-LfoPitchAmount=%f\n", channel, fvalue);
-            break;
-          case MidiControlMessage::LfoCutoffAmount:
-            FOR_ALL_CHANNEL_VOICES(channel, setLfoCutoffAmount(fvalue * 2));
-            TRACE2("(Ch:%d) CC-LfoCutoffAmount=%f\n", channel, fvalue);
-            break;
-          case MidiControlMessage::LfoResonanceAmount:
-            FOR_ALL_CHANNEL_VOICES(channel, setLfoResonanceAmount(fvalue));
-            TRACE2("(Ch:%d) CC-LfoResonanceAmount: %f\n", channel, fvalue);
-            break;
-          case MidiControlMessage::GlideRate:
-            FOR_ALL_CHANNEL_VOICES(channel, setGlideRate(fvalue));
-            TRACE2("(Ch:%d) CC-GlideRate: %f\n", channel, fvalue);
-            break;
-          case MidiControlMessage::GlideSwitch:
-            value = value / 64;
-            FOR_ALL_CHANNEL_VOICES(channel, setGlideSwitch(value == 1));
-            TRACE2("(Ch:%d) CC-GlideSwitch: %d\n", channel, value);
-            glideSwitch[channel] = (value == 1);
-            break;
-          case MidiControlMessage::GlideType:
-            value = value / 42.33;
-            FOR_ALL_CHANNEL_VOICES(channel, setGlideType(value));
-            TRACE2("(Ch:%d) CC-GlideType: %d\n", channel, value);
-            break;
-          default:
-            TRACE3("(Ch:%d) Unhandled CC command (CC:%d/%d\n", channel, control, value);
+        if (control == MidiControlMessage::Volume) {
+          sgtl5000_1.volume(normalizedValue);
+          TRACE2("(Ch:%d) CC-Volume: %f\n", channel, normalizedValue);
+          return;
         }
-      }    
+
+        if (handleEnvelopeControlChange(channel, control, normalizedValue))
+          return;
+        if (handleLfoControlChange(channel, control, value, normalizedValue))
+          return;
+        if (handleFilterAndOscillatorControlChange(channel, control, value, normalizedValue))
+          return;
+        if (handleGlideControlChange(channel, control, value, normalizedValue))
+          return;
+
+        TRACE3("(Ch:%d) Unhandled CC command (CC:%d/%d\n", channel, control, value);
+      }
+
 };

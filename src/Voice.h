@@ -90,13 +90,20 @@ class Voice {
     float prevLfoValue = 0;
 
     void setWaveform(AudioSynthWaveformModulated& wf, byte type) {
+      uint8_t waveform;
+      float amplitude;
+
       switch (type) {
-        case 0: wf.begin(WAVEFORM_SINE);      wf.amplitude(1); break;
-        case 1: wf.begin(WAVEFORM_TRIANGLE);  wf.amplitude(1);break;
-        case 2: wf.begin(WAVEFORM_SAWTOOTH);  wf.amplitude(0.5);break;
-        case 3: wf.begin(WAVEFORM_SQUARE);    wf.amplitude(0.5); break;
-        case 4: wf.begin(WAVEFORM_PULSE);     wf.amplitude(0.5);break;
+        case 0: waveform = WAVEFORM_SINE; amplitude = 1.0; break;
+        case 1: waveform = WAVEFORM_TRIANGLE; amplitude = 1.0; break;
+        case 2: waveform = WAVEFORM_SAWTOOTH; amplitude = 0.5; break;
+        case 3: waveform = WAVEFORM_SQUARE; amplitude = 0.5; break;
+        case 4: waveform = WAVEFORM_PULSE; amplitude = 0.5; break;
+        default: return;
       }      
+
+      wf.begin(waveform);
+      wf.amplitude(amplitude);
     }
 
     void updateOscMix() {
@@ -130,7 +137,7 @@ class Voice {
       noise.amplitude(1.0);
 
       pitchLfo.amplitude(0.0);
-      pitchLfo.begin(WAVEFORM_SINE); //WAVEFORM_TRIANGLE);
+      pitchLfo.begin(WAVEFORM_SINE);
       pitchLfo.frequency(0.0);
 
       cutoffLfo.begin(WAVEFORM_SINE);
@@ -226,10 +233,7 @@ class Voice {
         return;
 
       float frequency = 1 / (getPulsePerMidiDivision(lfoMidiSynchDivision) * midiPulseDuration / 1000.0);
-
-      pitchLfo.frequency(frequency);
-      cutoffLfo.frequency(frequency);
-      resonanceLfo.frequency(frequency);
+      setLfoFrequency(frequency);
     }
 
     void setMidiPulseDuration(float value) {
@@ -329,19 +333,18 @@ class Voice {
     }
 
     void setLfoShape(uint8_t value) {
-
-      uint8_t wf = WAVEFORM_SINE;
+      uint8_t waveform = WAVEFORM_SINE;
 
       switch (value)
       {
-        case 0: wf = WAVEFORM_SINE; break;
-        case 1: wf = WAVEFORM_TRIANGLE; break;
-        case 2: wf = WAVEFORM_PULSE; break;
+        case 0: waveform = WAVEFORM_SINE; break;
+        case 1: waveform = WAVEFORM_TRIANGLE; break;
+        case 2: waveform = WAVEFORM_PULSE; break;
       }
 
-      pitchLfo.begin(wf);
-      cutoffLfo.begin(wf);
-      resonanceLfo.begin(wf);
+      pitchLfo.begin(waveform);
+      cutoffLfo.begin(waveform);
+      resonanceLfo.begin(waveform);
     }
 
     void setLfoFrequency(float frequency) {
