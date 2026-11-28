@@ -8,6 +8,7 @@
 
 #include "../../src/Utils.h"
 #include "../../src/KeyboardController.h"
+#include "../../src/StepSequencer.h"
 
 namespace {
 PolySynth synth;
@@ -78,6 +79,33 @@ void test_mono_mode_replaces_oldest_playing_key(void) {
   TEST_ASSERT_NOT_NULL_MESSAGE(voice, "Releasing the older held key should free the voice");
 }
 
+void test_sequencer_advances_four_tracks_on_internal_tempo(void) {
+  synth.setMode(PolyModes::Multi8, 1);
+  StepSequencer sequencer(synth, 1);
+  const uint32_t startTime = 1000;
+
+  sequencer.start(startTime);
+  for (uint8_t channel = 1; channel <= 4; channel++)
+    TEST_ASSERT_NULL(synth.allocateVoice(channel));
+
+  sequencer.update(startTime + 124999);
+  for (uint8_t channel = 1; channel <= 4; channel++)
+    TEST_ASSERT_NULL(synth.allocateVoice(channel));
+
+  sequencer.update(startTime + 125000);
+  for (uint8_t channel = 1; channel <= 4; channel++) {
+    Voice* voice = synth.allocateVoice(channel);
+    if (channel == 3)
+      TEST_ASSERT_NULL(voice);
+    else
+      TEST_ASSERT_NOT_NULL(voice);
+  }
+
+  sequencer.stop();
+  for (uint8_t channel = 1; channel <= 4; channel++)
+    TEST_ASSERT_NOT_NULL(synth.allocateVoice(channel));
+}
+
 void setup(void) {
   delay(2000);
   UNITY_BEGIN();
@@ -85,6 +113,7 @@ void setup(void) {
   RUN_TEST(test_handle_note_off_stops_playing_note);
   RUN_TEST(test_out_of_range_notes_are_ignored);
   RUN_TEST(test_mono_mode_replaces_oldest_playing_key);
+  RUN_TEST(test_sequencer_advances_four_tracks_on_internal_tempo);
   UNITY_END();
 }
 

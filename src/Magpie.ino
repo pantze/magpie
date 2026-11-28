@@ -5,6 +5,7 @@
 #include "KeyboardController.h"
 #include "PolySynth.h"
 #include "PatchManager.h"
+#include "StepSequencer.h"
 
 #define MIDI_PORT1_NAME {'M', 'K', 'V', '0' ,'1' ,' ' ,' ' ,' '}
 #define MIDI_PORT1_NAME_LEN 8
@@ -13,6 +14,7 @@ MIDI_CREATE_INSTANCE(HardwareSerial, Serial1, MIDI);
 PolySynth synth;
 KeyboardController keyboard(synth);
 PatchManager patchMgr;
+StepSequencer sequencer(synth, global.channel);
 
 unsigned long pulseStart = 0;
 unsigned long pulseCounter = 0;
@@ -49,8 +51,9 @@ void setup() {
 
   AudioNoInterrupts();
   synth.setup(global.channel);
-  synth.setMode(PolyModes::Poly8, global.channel);
+  synth.setMode(PolyModes::Multi8, global.channel);
   AudioInterrupts();
+  synth.setPulseDuration(sequencer.midiClockPulseDurationMs());
 
   TRACE("\n");
   TRACE("---------------------------\n");
@@ -63,12 +66,16 @@ void setup() {
     TRACE2("Ch:%d %s\n", i, synth.channelActive(i) ? "Active" : "");
   }
 
-  patchMgr.loadProgramSettings(global.channel, 0, & synth);
+  for (uint8_t track = 0; track < 4; track++)
+    patchMgr.loadProgramSettings(global.channel + track, 0, & synth);
+
+  sequencer.start(micros());
 }
 
 void loop() {
   MIDI.read();
   usbMIDI.read();
+  sequencer.update(micros());
   synth.update();
 
   counter++;
@@ -103,13 +110,14 @@ void handleClock() {
 void handleStart() {
   pulseStart = micros();
   pulseCounter = 0;
+  sequencer.start(pulseStart);
   //TRACE("MIDI-Start\n");
 }
 void handleContinue() {
-  //TRACE("MIDI-Continue\n");
+  sequencer.resume(micros());
 }
 void handleStop() {
-  //TRACE("MIDI-Stop\n");
+  sequencer.stop();
 }
 
 void handleNoteOn(byte channel, byte note, byte velocity) {
