@@ -9,8 +9,8 @@ output is currently sent over USB MIDI only. The sequencer plays its notes
 internally; it does not transmit note events.
 
 The synth starts in four-voice multi mode on channels 1–4. Incoming note,
-program-change, and control-change messages are acted on only for active synth
-channels.
+program-change, and synth control-change messages are acted on only for active
+synth channels. Channel 16 is reserved for sequencer editing and feedback.
 
 ### Incoming channel messages
 
@@ -59,6 +59,28 @@ Volume controls the audio output.
 | 112 | LFO-to-oscillator-2 modulation | Received, but the voice setter is currently unimplemented. |
 | 119 | Dump patches | Prints patch data to the serial console; it is not a MIDI dump. |
 
+### Sequencer editing (channel 16)
+
+Send these control changes over USB MIDI or DIN MIDI. Track and step values are
+zero-based; track 0 maps to synth channel 1, through track 3 on channel 4.
+
+| CC | Function | Values / behavior |
+| ---: | --- | --- |
+| 114 | Select track | 0–3. |
+| 115 | Select step | 0–15. |
+| 116 | Set note | 0 clears the step; 1–127 sets its MIDI note. |
+| 117 | Set velocity | 0–127 for the selected step; velocity 0 silences that step. |
+| 118 | Record mode | 0–63 off; 64–127 on. |
+
+In record mode, Note On messages on channel 16 write the note and velocity to
+the selected track. While running, the note is quantized to the next sequencer
+step; while stopped, it is written to the selected step. Note Off messages are
+ignored, so recorded notes have the sequencer's fixed one-step gate length.
+Recorded steps are reported back over USB MIDI as CCs 114 (track), 115 (step),
+116 (note), and 117 (velocity), all on channel 16. Pattern persistence is not
+stored on the device; a Pure Data patch can restore its pattern by sending the
+step-selection, note, and velocity CCs.
+
 CC 75 (LFO mode), CC 82 (LFO key trigger), and CC 90 (poly mode) are defined
 in the source but currently have no control-change behavior.
 
@@ -79,12 +101,13 @@ Clock messages. Its four tracks advance together every sixteenth note.
 | Message | Behavior |
 | --- | --- |
 | Control Change 113, channel 16 | Reports the active sequencer step as a zero-based value, 0–15. Sent at startup and when the step changes. |
+| Control Changes 114–117, channel 16 | Report the track, step, note, and velocity of a newly recorded step. |
 | Control Change messages | Patch settings are sent when a patch is loaded, on that patch's channel. |
 | Control Change 0, value 0 | An extra empty patch slot is currently emitted when a patch loads. |
 
 In Pure Data, receive the step indicator with `ctlin 113 16`; add 1 to display
-steps numbered 1–16. Channel 16 is reserved for sequencer position feedback in
-the default configuration.
+steps numbered 1–16. CC 113 is the playhead; CCs 114–117 are edit commands on
+input and recorded-step feedback on output.
 
 The USB MIDI SysEx callback is registered but currently ignores messages.
 Patch-bank SysEx helpers exist, but no current MIDI command invokes them.

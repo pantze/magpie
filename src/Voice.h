@@ -37,6 +37,7 @@ class Voice {
 
     // Amp
     AudioEffectEnvelope         ampEnvelope;
+    AudioAmplifier              velocityControl;
 
     AudioConnection connections[25] = {
       {dcNoteFreq, 0, oscFreqControl1, 0},
@@ -73,6 +74,7 @@ class Voice {
       {filter, 0, ampEnvelope, 0}      
     };
 
+    AudioConnection velocityConnection;
     AudioConnection patchCable;
 
     int voiceId;
@@ -116,7 +118,8 @@ class Voice {
 
   public:
     Voice(int id, AudioMixer4& mixer, int pos) : 
-      patchCable(ampEnvelope, 0, mixer, pos),
+      velocityConnection(ampEnvelope, velocityControl),
+      patchCable(velocityControl, 0, mixer, pos),
       voiceId(id) {
     }
 
@@ -170,6 +173,7 @@ class Voice {
       ampEnvelope.decay(0.0);
       ampEnvelope.sustain(1.0);
       ampEnvelope.release(500);
+      velocityControl.gain(1.0);
    }
 
     int id() {
@@ -190,6 +194,7 @@ class Voice {
 
     void PlayNote(byte note, byte velocity) {
       currentNote = note;
+      velocityControl.gain((float)velocity / 127.0f);
 
       float duration = 1.0 + (float)glideEngage * glide * MAX_GLIDE_TIME;
       float level = ((float)note /*+ 12 * transpose*/) * HALFTONE_TO_DC;

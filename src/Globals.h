@@ -20,6 +20,11 @@ enum MidiControlMessage : uint8_t {
   GlideType             = 92,
   Volume                = 7,
   PolyMode              = 90,
+  SequencerTrackSelect  = 114,
+  SequencerStepSelect   = 115,
+  SequencerNote         = 116,
+  SequencerVelocity     = 117,
+  SequencerRecord       = 118,
   DumpPatches           = 119,
 
   // Settings

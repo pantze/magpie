@@ -130,6 +130,20 @@ void handleStop() {
 }
 
 void handleNoteOn(byte channel, byte note, byte velocity) {
+  if (channel == SEQUENCER_FEEDBACK_CHANNEL) {
+    if (sequencer.recordNote(note, velocity)) {
+      usbMIDI.sendControlChange(MidiControlMessage::SequencerTrackSelect,
+        sequencer.selectedTrackIndex(), SEQUENCER_FEEDBACK_CHANNEL);
+      usbMIDI.sendControlChange(MidiControlMessage::SequencerStepSelect,
+        sequencer.selectedStepIndex(), SEQUENCER_FEEDBACK_CHANNEL);
+      usbMIDI.sendControlChange(MidiControlMessage::SequencerNote,
+        sequencer.selectedNote(), SEQUENCER_FEEDBACK_CHANNEL);
+      usbMIDI.sendControlChange(MidiControlMessage::SequencerVelocity,
+        sequencer.selectedVelocity(), SEQUENCER_FEEDBACK_CHANNEL);
+    }
+    return;
+  }
+
   if (!synth.channelActive(channel))
     return;
 
@@ -158,6 +172,10 @@ void handleProgramChange(byte channel, byte program) {
 }
 
 void handleControlChange(byte channel, byte control, byte value) {
+  if (channel == SEQUENCER_FEEDBACK_CHANNEL &&
+      sequencer.handleEditorControlChange(control, value))
+    return;
+
   if (!synth.channelActive(channel))
     return;
 

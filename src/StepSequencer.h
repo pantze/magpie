@@ -12,17 +12,25 @@ class StepSequencer {
     static const uint32_t STEP_DURATION_MICROS = 60000000UL / (BPM * 4UL);
     static const uint8_t VELOCITY = 100;
 
+    struct Step {
+      uint8_t note;
+      uint8_t velocity;
+    };
+
     struct Track {
       uint8_t channel;
-      uint8_t notes[STEP_COUNT];
+      Step steps[STEP_COUNT];
       Voice* activeVoice;
     };
 
     PolySynth& synth;
     Track tracks[TRACK_COUNT];
     uint8_t currentStep = 0;
+    uint8_t selectedTrack = 0;
+    uint8_t selectedStep = 0;
     uint32_t nextStepMicros = 0;
     bool running = false;
+    bool recording = false;
 
     void releaseActiveVoices() {
       for (uint8_t i = 0; i < TRACK_COUNT; i++) {
@@ -38,17 +46,17 @@ class StepSequencer {
       releaseActiveVoices();
 
       for (uint8_t i = 0; i < TRACK_COUNT; i++) {
-        uint8_t note = tracks[i].notes[currentStep];
-        if (note == 0)
+        const Step& step = tracks[i].steps[currentStep];
+        if (step.note == 0 || step.velocity == 0)
           continue;
 
         tracks[i].activeVoice = synth.allocateVoice(tracks[i].channel);
         if (tracks[i].activeVoice == NULL) {
-          TRACE2("(Ch:%d) Sequencer could not allocate note %d\n", tracks[i].channel, note);
+          TRACE2("(Ch:%d) Sequencer could not allocate note %d\n", tracks[i].channel, step.note);
           continue;
         }
 
-        tracks[i].activeVoice->PlayNote(note, VELOCITY);
+        tracks[i].activeVoice->PlayNote(step.note, step.velocity);
       }
     }
 
@@ -70,8 +78,11 @@ class StepSequencer {
       for (uint8_t track = 0; track < TRACK_COUNT; track++) {
         tracks[track].channel = firstChannel + track;
         tracks[track].activeVoice = NULL;
-        for (uint8_t step = 0; step < STEP_COUNT; step++)
-          tracks[track].notes[step] = defaultPattern[track][step];
+        for (uint8_t step = 0; step < STEP_COUNT; step++) {
+          tracks[track].steps[step].note = defaultPattern[track][step];
+          tracks[track].steps[step].velocity =
+            defaultPattern[track][step] == 0 ? 0 : VELOCITY;
+        }
       }
     }
 
@@ -107,6 +118,73 @@ class StepSequencer {
 
     uint8_t currentStepIndex() const {
       return currentStep;
+    }
+
+    bool handleEditorControlChange(uint8_t control, uint8_t value) {
+      switch (control) {
+        case MidiControlMessage::SequencerTrackSelect:
+          if (value < TRACK_COUNT)
+            selectedTrack = value;
+          return true;
+        case MidiControlMessage::SequencerStepSelect:
+          if (value < STEP_COUNT)
+            selectedStep = value;
+          return true;
+        case MidiControlMessage::SequencerNote:
+          tracks[selectedTrack].steps[selectedStep].note = value;
+          return true;
+        case MidiControlMessage::SequencerVelocity:
+          tracks[selectedTrack].steps[selectedStep].velocity = value;
+          return true;
+        case MidiControlMessage::SequencerRecord:
+          recording = value >= 64;
+          return true;
+        default:
+          return false;
+      }
+    }
+
+    bool recordNote(uint8_t note, uint8_t velocity) {
+      if (!recording || note == 0 || velocity == 0)
+        return false;
+
+      selectedStep = running ? (currentStep + 1) % STEP_COUNT : selectedStep;
+      Step& step = tracks[selectedTrack].steps[selectedStep];
+      step.note = note;
+      step.velocity = velocity;
+      return true;
+    }
+
+    uint8_t selectedTrackIndex() const {
+      return selectedTrack;
+    }
+
+    uint8_t selectedStepIndex() const {
+      return selectedStep;
+    }
+
+    uint8_t selectedNote() const {
+      return tracks[selectedTrack].steps[selectedStep].note;
+    }
+
+    uint8_t selectedVelocity() const {
+      return tracks[selectedTrack].steps[selectedStep].velocity;
+    }
+
+    bool isRecording() const {
+      return recording;
+    }
+
+    uint8_t stepNote(uint8_t track, uint8_t step) const {
+      if (track >= TRACK_COUNT || step >= STEP_COUNT)
+        return 0;
+      return tracks[track].steps[step].note;
+    }
+
+    uint8_t stepVelocity(uint8_t track, uint8_t step) const {
+      if (track >= TRACK_COUNT || step >= STEP_COUNT)
+        return 0;
+      return tracks[track].steps[step].velocity;
     }
 
     float midiClockPulseDurationMs() const {

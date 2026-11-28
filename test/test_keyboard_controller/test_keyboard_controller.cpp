@@ -109,6 +109,46 @@ void test_sequencer_advances_four_tracks_on_internal_tempo(void) {
     TEST_ASSERT_NOT_NULL(synth.allocateVoice(channel));
 }
 
+void test_sequencer_cc_edits_selected_step(void) {
+  synth.setMode(PolyModes::Multi8, 1);
+  StepSequencer sequencer(synth, 1);
+
+  TEST_ASSERT_TRUE(sequencer.handleEditorControlChange(MidiControlMessage::SequencerTrackSelect, 2));
+  TEST_ASSERT_TRUE(sequencer.handleEditorControlChange(MidiControlMessage::SequencerStepSelect, 7));
+  TEST_ASSERT_TRUE(sequencer.handleEditorControlChange(MidiControlMessage::SequencerNote, 65));
+  TEST_ASSERT_TRUE(sequencer.handleEditorControlChange(MidiControlMessage::SequencerVelocity, 91));
+
+  TEST_ASSERT_EQUAL_UINT8(2, sequencer.selectedTrackIndex());
+  TEST_ASSERT_EQUAL_UINT8(7, sequencer.selectedStepIndex());
+  TEST_ASSERT_EQUAL_UINT8(65, sequencer.stepNote(2, 7));
+  TEST_ASSERT_EQUAL_UINT8(91, sequencer.stepVelocity(2, 7));
+
+  TEST_ASSERT_TRUE(sequencer.handleEditorControlChange(MidiControlMessage::SequencerNote, 0));
+  TEST_ASSERT_EQUAL_UINT8(0, sequencer.stepNote(2, 7));
+}
+
+void test_sequencer_records_note_to_next_step(void) {
+  synth.setMode(PolyModes::Multi8, 1);
+  StepSequencer sequencer(synth, 1);
+  const uint32_t startTime = 1000;
+
+  sequencer.handleEditorControlChange(MidiControlMessage::SequencerTrackSelect, 1);
+  sequencer.handleEditorControlChange(MidiControlMessage::SequencerRecord, 127);
+  TEST_ASSERT_TRUE(sequencer.isRecording());
+  sequencer.start(startTime);
+
+  TEST_ASSERT_TRUE(sequencer.recordNote(58, 84));
+  TEST_ASSERT_EQUAL_UINT8(1, sequencer.selectedStepIndex());
+  TEST_ASSERT_EQUAL_UINT8(58, sequencer.stepNote(1, 1));
+  TEST_ASSERT_EQUAL_UINT8(84, sequencer.stepVelocity(1, 1));
+
+  sequencer.update(startTime + 125000);
+  TEST_ASSERT_EQUAL_UINT8(1, sequencer.currentStepIndex());
+  TEST_ASSERT_FALSE(sequencer.recordNote(60, 0));
+  TEST_ASSERT_EQUAL_UINT8(58, sequencer.stepNote(1, 1));
+  sequencer.stop();
+}
+
 void setup(void) {
   delay(2000);
   UNITY_BEGIN();
@@ -117,6 +157,8 @@ void setup(void) {
   RUN_TEST(test_out_of_range_notes_are_ignored);
   RUN_TEST(test_mono_mode_replaces_oldest_playing_key);
   RUN_TEST(test_sequencer_advances_four_tracks_on_internal_tempo);
+  RUN_TEST(test_sequencer_cc_edits_selected_step);
+  RUN_TEST(test_sequencer_records_note_to_next_step);
   UNITY_END();
 }
 
