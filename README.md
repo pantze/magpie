@@ -1,2 +1,0 @@
-# magpie
-Teensy polyphonic synth
