@@ -66,6 +66,7 @@ zero-based; track 0 maps to synth channel 1, through track 3 on channel 4.
 
 | CC | Function | Values / behavior |
 | ---: | --- | --- |
+| 109 | Insert rest / advance | In record mode, 64–127 clears the selected step and advances; 0–63 does nothing. |
 | 110 | Set selected track volume | Normalized track output level, 0–127. |
 | 111 | Sequencer tempo | Channel 16 only. Maps CC 0–127 linearly to 40–240 BPM. |
 | 114 | Select track | 0–3. |
@@ -76,14 +77,16 @@ zero-based; track 0 maps to synth channel 1, through track 3 on channel 4.
 | 120 | Play/stop | 0–63 stops and releases the sequencer; 64–127 resumes playback. |
 | 121 | Track mute mask | Bitmask of muted tracks: bit 0 mutes track 1, bit 1 track 2, bit 2 track 3, and bit 3 track 4. Value 0 unmutes all tracks. |
 
-In record mode, Note On messages on channel 16 write the note and velocity to
-the selected track. While running, the note is quantized to the next sequencer
-step; while stopped, it is written to the selected step. Note Off messages are
+In record mode, a Note On on any MIDI channel writes its note and velocity to
+the selected track's selected step, then advances the selection. Notes on
+active synth channels are also played live for audition. Note Off messages are
 ignored, so recorded notes have the sequencer's fixed one-step gate length.
-Recorded steps are reported back over USB MIDI as CCs 114 (track), 115 (step),
-116 (note), and 117 (velocity), all on channel 16. Pattern persistence is not
-stored on the device; a Pure Data patch can restore its pattern by sending the
-step-selection, note, and velocity CCs.
+CC 109 clears the selected step and advances to enter a rest.
+Recorded steps are reported back over USB MIDI as CCs 114 (track), 115 (written
+step), 116 (note), and 117 (velocity), all on channel 16. A final CC 115 reports
+the next selected step.
+Pattern persistence is not stored on the device; a Pure Data patch can restore
+its pattern by sending the step-selection, note, and velocity CCs.
 
 CC 75 (LFO mode), CC 82 (LFO key trigger), and CC 90 (poly mode) are defined
 in the source but currently have no control-change behavior.
@@ -108,7 +111,7 @@ tracks advance together every sixteenth note.
 | Message | Behavior |
 | --- | --- |
 | Control Change 113, channel 16 | Reports the active sequencer step as a zero-based value, 0–15. Sent at startup and when the step changes. |
-| Control Changes 114–117, channel 16 | Report the track, step, note, and velocity of a newly recorded step. |
+| Control Changes 114–117, channel 16 | Report the track, written step, note, and velocity of a newly recorded step; a final CC 115 reports the next selected step. |
 | Control Change messages | Patch settings are sent when a patch is loaded, on that patch's channel. |
 | Control Change 0, value 0 | An extra empty patch slot is currently emitted when a patch loads. |
 

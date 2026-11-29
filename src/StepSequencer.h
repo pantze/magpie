@@ -148,6 +148,14 @@ class StepSequencer {
           bpm = MIN_BPM +
             (static_cast<uint32_t>(value) * (MAX_BPM - MIN_BPM) + 63) / 127;
           return true;
+        case MidiControlMessage::SequencerStepSkip:
+          if (recording && value >= 64) {
+            Step& step = tracks[selectedTrack].steps[selectedStep];
+            step.note = 0;
+            step.velocity = 0;
+            selectedStep = (selectedStep + 1) % STEP_COUNT;
+          }
+          return true;
         case MidiControlMessage::SequencerTrackVolume:
           synth.setChannelVolume(tracks[selectedTrack].channel, value / 127.0f);
           return true;
@@ -187,10 +195,10 @@ class StepSequencer {
       if (!recording || note == 0 || velocity == 0)
         return false;
 
-      selectedStep = running ? (currentStep + 1) % STEP_COUNT : selectedStep;
       Step& step = tracks[selectedTrack].steps[selectedStep];
       step.note = note;
       step.velocity = velocity;
+      selectedStep = (selectedStep + 1) % STEP_COUNT;
       return true;
     }
 
@@ -200,14 +208,6 @@ class StepSequencer {
 
     uint8_t selectedStepIndex() const {
       return selectedStep;
-    }
-
-    uint8_t selectedNote() const {
-      return tracks[selectedTrack].steps[selectedStep].note;
-    }
-
-    uint8_t selectedVelocity() const {
-      return tracks[selectedTrack].steps[selectedStep].velocity;
     }
 
     bool isRecording() const {

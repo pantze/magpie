@@ -130,18 +130,19 @@ void handleStop() {
 }
 
 void handleNoteOn(byte channel, byte note, byte velocity) {
-  if (channel == SEQUENCER_FEEDBACK_CHANNEL) {
-    if (sequencer.recordNote(note, velocity)) {
-      usbMIDI.sendControlChange(MidiControlMessage::SequencerTrackSelect,
-        sequencer.selectedTrackIndex(), SEQUENCER_FEEDBACK_CHANNEL);
-      usbMIDI.sendControlChange(MidiControlMessage::SequencerStepSelect,
-        sequencer.selectedStepIndex(), SEQUENCER_FEEDBACK_CHANNEL);
-      usbMIDI.sendControlChange(MidiControlMessage::SequencerNote,
-        sequencer.selectedNote(), SEQUENCER_FEEDBACK_CHANNEL);
-      usbMIDI.sendControlChange(MidiControlMessage::SequencerVelocity,
-        sequencer.selectedVelocity(), SEQUENCER_FEEDBACK_CHANNEL);
-    }
-    return;
+  const uint8_t recordedTrack = sequencer.selectedTrackIndex();
+  const uint8_t recordedStep = sequencer.selectedStepIndex();
+  if (sequencer.recordNote(note, velocity)) {
+    usbMIDI.sendControlChange(MidiControlMessage::SequencerTrackSelect,
+      recordedTrack, SEQUENCER_FEEDBACK_CHANNEL);
+    usbMIDI.sendControlChange(MidiControlMessage::SequencerStepSelect,
+      recordedStep, SEQUENCER_FEEDBACK_CHANNEL);
+    usbMIDI.sendControlChange(MidiControlMessage::SequencerNote,
+      note, SEQUENCER_FEEDBACK_CHANNEL);
+    usbMIDI.sendControlChange(MidiControlMessage::SequencerVelocity,
+      velocity, SEQUENCER_FEEDBACK_CHANNEL);
+    usbMIDI.sendControlChange(MidiControlMessage::SequencerStepSelect,
+      sequencer.selectedStepIndex(), SEQUENCER_FEEDBACK_CHANNEL);
   }
 
   if (!synth.channelActive(channel))

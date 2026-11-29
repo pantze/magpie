@@ -143,26 +143,54 @@ void test_sequencer_track_volume_cc_targets_selected_track(void) {
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.0f, synth.getChannelVolume(1));
 }
 
-void test_sequencer_records_note_to_next_step(void) {
+void test_sequencer_records_note_at_selected_step_and_advances(void) {
   synth.setMode(PolyModes::Multi8, 1);
   StepSequencer sequencer(synth, 1);
   const uint32_t startTime = 1000;
 
   sequencer.handleEditorControlChange(MidiControlMessage::SequencerTrackSelect, 1);
+  sequencer.handleEditorControlChange(MidiControlMessage::SequencerStepSelect, 5);
   sequencer.handleEditorControlChange(MidiControlMessage::SequencerRecord, 127);
   TEST_ASSERT_TRUE(sequencer.isRecording());
   sequencer.start(startTime);
 
   TEST_ASSERT_TRUE(sequencer.recordNote(58, 84));
-  TEST_ASSERT_EQUAL_UINT8(1, sequencer.selectedStepIndex());
-  TEST_ASSERT_EQUAL_UINT8(58, sequencer.stepNote(1, 1));
-  TEST_ASSERT_EQUAL_UINT8(84, sequencer.stepVelocity(1, 1));
+  TEST_ASSERT_EQUAL_UINT8(6, sequencer.selectedStepIndex());
+  TEST_ASSERT_EQUAL_UINT8(58, sequencer.stepNote(1, 5));
+  TEST_ASSERT_EQUAL_UINT8(84, sequencer.stepVelocity(1, 5));
 
   sequencer.update(startTime + 125000);
   TEST_ASSERT_EQUAL_UINT8(1, sequencer.currentStepIndex());
+  sequencer.handleEditorControlChange(MidiControlMessage::SequencerStepSelect, 15);
+  TEST_ASSERT_TRUE(sequencer.recordNote(62, 90));
+  TEST_ASSERT_EQUAL_UINT8(0, sequencer.selectedStepIndex());
+  TEST_ASSERT_EQUAL_UINT8(62, sequencer.stepNote(1, 15));
+  TEST_ASSERT_EQUAL_UINT8(90, sequencer.stepVelocity(1, 15));
   TEST_ASSERT_FALSE(sequencer.recordNote(60, 0));
-  TEST_ASSERT_EQUAL_UINT8(58, sequencer.stepNote(1, 1));
+  TEST_ASSERT_EQUAL_UINT8(0, sequencer.selectedStepIndex());
+  TEST_ASSERT_EQUAL_UINT8(58, sequencer.stepNote(1, 5));
   sequencer.stop();
+}
+
+void test_sequencer_skip_inserts_rest_and_advances(void) {
+  synth.setMode(PolyModes::Multi8, 1);
+  StepSequencer sequencer(synth, 1);
+
+  sequencer.handleEditorControlChange(MidiControlMessage::SequencerRecord, 127);
+  TEST_ASSERT_TRUE(sequencer.handleEditorControlChange(MidiControlMessage::SequencerStepSkip, 0));
+  TEST_ASSERT_EQUAL_UINT8(0, sequencer.selectedStepIndex());
+  TEST_ASSERT_EQUAL_UINT8(36, sequencer.stepNote(0, 0));
+
+  TEST_ASSERT_TRUE(sequencer.handleEditorControlChange(MidiControlMessage::SequencerStepSkip, 127));
+  TEST_ASSERT_EQUAL_UINT8(1, sequencer.selectedStepIndex());
+  TEST_ASSERT_EQUAL_UINT8(0, sequencer.stepNote(0, 0));
+  TEST_ASSERT_EQUAL_UINT8(0, sequencer.stepVelocity(0, 0));
+
+  sequencer.handleEditorControlChange(MidiControlMessage::SequencerStepSelect, 2);
+  sequencer.handleEditorControlChange(MidiControlMessage::SequencerRecord, 0);
+  TEST_ASSERT_TRUE(sequencer.handleEditorControlChange(MidiControlMessage::SequencerStepSkip, 127));
+  TEST_ASSERT_EQUAL_UINT8(2, sequencer.selectedStepIndex());
+  TEST_ASSERT_EQUAL_UINT8(36, sequencer.stepNote(0, 2));
 }
 
 void test_sequencer_tempo_cc_changes_step_duration(void) {
@@ -204,7 +232,8 @@ void setup(void) {
   RUN_TEST(test_sequencer_advances_four_tracks_on_internal_tempo);
   RUN_TEST(test_sequencer_cc_edits_selected_step);
   RUN_TEST(test_sequencer_track_volume_cc_targets_selected_track);
-  RUN_TEST(test_sequencer_records_note_to_next_step);
+  RUN_TEST(test_sequencer_records_note_at_selected_step_and_advances);
+  RUN_TEST(test_sequencer_skip_inserts_rest_and_advances);
   RUN_TEST(test_sequencer_tempo_cc_changes_step_duration);
   UNITY_END();
 }
