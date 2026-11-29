@@ -208,8 +208,10 @@ class ControlMapper {
           TRACE2("(Ch:%d) CC-GlideSwitch: %d\n", channel, rawValue);
           voiceAllocator.setGlideSwitch(channel, rawValue == 1);
           break;
-        case MidiControlMessage::GlideType:
-          rawValue = rawValue / 42.33;
+        case MidiControlMessage::GlideTypeControl:
+          rawValue = rawValue >= 64
+            ? GlideType::LinearConstantTime
+            : GlideType::LinearConstantRate;
           applyToChannel(channel, &Voice::setGlideType, rawValue);
           TRACE2("(Ch:%d) CC-GlideType: %d\n", channel, rawValue);
           break;

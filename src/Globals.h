@@ -17,7 +17,7 @@ const float HALFTONE_TO_DC = (float)1 / (MAX_OCTAVE * 12);
 enum MidiControlMessage : uint8_t {
   GlideRate             = 5,
   GlideSwitch           = 65,
-  GlideType             = 92,
+  GlideTypeControl      = 92,
   Volume                = 7,
   PolyMode              = 90,
   SequencerStepSkip     = 109,

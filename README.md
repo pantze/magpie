@@ -31,7 +31,7 @@ Volume controls the audio output.
 | CC | Control | Mapping / behavior |
 | ---: | --- | --- |
 | 3 | LFO frequency | Cubic curve, 0–100 Hz. |
-| 5 | Glide rate | Normalized value. |
+| 5 | Glide time | 1–10,001 ms; LCR uses this duration for a 127-semitone interval and scales proportionally, LCT uses it for every interval. |
 | 7 | Volume | Normalized audio output level. |
 | 12 | LFO cutoff amount | Normalized value × 2. |
 | 13 | LFO pitch amount | Cubic curve, 0–1. |
@@ -55,9 +55,25 @@ Volume controls the audio output.
 | 76 | LFO waveform | Scaled to 0–2: sine, triangle, pulse. |
 | 86 | LFO MIDI-sync division | Scaled to 0–20. |
 | 87 | LFO MIDI sync | Values 0–63 off; 64–127 on. |
-| 92 | Glide type | Received, but the voice setter is currently unimplemented. |
+| 92 | Glide type | 0–63 selects Linear Constant Rate (longer intervals glide longer); 64–127 selects Linear Constant Time (all intervals take the same time). Defaults to LCT. |
 | 112 | LFO-to-oscillator-2 modulation | Received, but the voice setter is currently unimplemented. |
 | 119 | Dump patches | Prints patch data to the serial console; it is not a MIDI dump. |
+
+### Using glide
+
+Send these CCs on the MIDI channel whose notes should glide:
+
+1. Set CC 65 to 64–127 to enable glide.
+2. Set CC 5 to choose the glide time: 0 is about 1 ms; 127 is about 10 seconds.
+3. Optionally set CC 92 to choose the type: 0–63 is Linear Constant Rate
+   (larger pitch intervals take longer); 64–127 is Linear Constant Time
+   (every interval takes the same time). The default is LCT.
+4. Play successive notes on that channel. The first note starts immediately;
+   later notes glide from the previous note.
+
+Glide allows only one active voice on the channel. Enabling it on a polyphonic
+channel therefore makes that channel monophonic; release any currently held
+notes before enabling it.
 
 ### Sequencer editing (channel 16)
 

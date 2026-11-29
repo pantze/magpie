@@ -88,6 +88,8 @@ class Voice {
     float noiseMix = 0.0;
     float glide = 0;
     bool glideEngage = false;
+    GlideType glideType = GlideType::LinearConstantTime;
+    uint8_t lastPlayedNote = 0;
     unsigned long lastUpdate;
     float prevLfoValue = 0;
 
@@ -192,14 +194,28 @@ class Voice {
       return currentNote != 0;
     }
 
+    float glideDurationMs(uint8_t fromNote, uint8_t toNote) const {
+      if (!glideEngage || fromNote == 0 || fromNote == toNote)
+        return 1.0f;
+
+      const uint8_t interval = fromNote > toNote
+        ? fromNote - toNote
+        : toNote - fromNote;
+      const float intervalScale = glideType == GlideType::LinearConstantRate
+        ? interval / 127.0f
+        : 1.0f;
+      return 1.0f + glide * MAX_GLIDE_TIME * intervalScale;
+    }
+
     void PlayNote(byte note, byte velocity) {
       currentNote = note;
       velocityControl.gain((float)velocity / 127.0f);
 
-      float duration = 1.0 + (float)glideEngage * glide * MAX_GLIDE_TIME;
+      const float duration = glideDurationMs(lastPlayedNote, note);
       float level = ((float)note /*+ 12 * transpose*/) * HALFTONE_TO_DC;
 
       dcNoteFreq.amplitude(level, duration);
+      lastPlayedNote = note;
 
       pitchEnvelope.noteOn();
       filterEnvelope.noteOn();
@@ -392,5 +408,7 @@ class Voice {
     }
 
     void setGlideType(uint8_t value) {
+      if (value <= GlideType::LinearConstantTime)
+        glideType = static_cast<GlideType>(value);
     }
 };
