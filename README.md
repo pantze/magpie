@@ -72,6 +72,7 @@ zero-based; track 0 maps to synth channel 1, through track 3 on channel 4.
 | 116 | Set note | 0 clears the step; 1–127 sets its MIDI note. |
 | 117 | Set velocity | 0–127 for the selected step; velocity 0 silences that step. |
 | 118 | Record mode | 0–63 off; 64–127 on. |
+| 120 | Play/stop | 0–63 stops and releases the sequencer; 64–127 resumes playback. |
 
 In record mode, Note On messages on channel 16 write the note and velocity to
 the selected track. While running, the note is quantized to the next sequencer

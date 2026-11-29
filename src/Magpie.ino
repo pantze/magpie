@@ -173,7 +173,7 @@ void handleProgramChange(byte channel, byte program) {
 
 void handleControlChange(byte channel, byte control, byte value) {
   if (channel == SEQUENCER_FEEDBACK_CHANNEL &&
-      sequencer.handleEditorControlChange(control, value))
+      sequencer.handleEditorControlChange(control, value, micros()))
     return;
 
   if (!synth.channelActive(channel))

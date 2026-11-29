@@ -126,7 +126,7 @@ class StepSequencer {
       return currentStep;
     }
 
-    bool handleEditorControlChange(uint8_t control, uint8_t value) {
+    bool handleEditorControlChange(uint8_t control, uint8_t value, uint32_t nowMicros = 0) {
       switch (control) {
         case MidiControlMessage::SequencerTempo:
           bpm = MIN_BPM +
@@ -148,6 +148,12 @@ class StepSequencer {
           return true;
         case MidiControlMessage::SequencerRecord:
           recording = value >= 64;
+          return true;
+        case MidiControlMessage::SequencerPlayStop:
+          if (value >= 64)
+            resume(nowMicros);
+          else
+            stop();
           return true;
         default:
           return false;
@@ -183,6 +189,10 @@ class StepSequencer {
 
     bool isRecording() const {
       return recording;
+    }
+
+    bool isRunning() const {
+      return running;
     }
 
     uint16_t tempoBpm() const {
