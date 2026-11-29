@@ -22,6 +22,7 @@ class StepSequencer {
       uint8_t channel;
       Step steps[STEP_COUNT];
       Voice* activeVoice;
+      bool muted;
     };
 
     PolySynth& synth;
@@ -52,6 +53,9 @@ class StepSequencer {
       releaseActiveVoices();
 
       for (uint8_t i = 0; i < TRACK_COUNT; i++) {
+        if (tracks[i].muted)
+          continue;
+
         const Step& step = tracks[i].steps[currentStep];
         if (step.note == 0 || step.velocity == 0)
           continue;
@@ -71,6 +75,17 @@ class StepSequencer {
       playCurrentStep();
     }
 
+    void setTrackMuted(uint8_t track, bool muted) {
+      if (track >= TRACK_COUNT || tracks[track].muted == muted)
+        return;
+
+      tracks[track].muted = muted;
+      if (muted && tracks[track].activeVoice != NULL) {
+        synth.releaseVoice(tracks[track].activeVoice);
+        tracks[track].activeVoice = NULL;
+      }
+    }
+
   public:
     StepSequencer(PolySynth& polySynth, uint8_t firstChannel)
       : synth(polySynth) {
@@ -84,6 +99,7 @@ class StepSequencer {
       for (uint8_t track = 0; track < TRACK_COUNT; track++) {
         tracks[track].channel = firstChannel + track;
         tracks[track].activeVoice = NULL;
+        tracks[track].muted = false;
         for (uint8_t step = 0; step < STEP_COUNT; step++) {
           tracks[track].steps[step].note = defaultPattern[track][step];
           tracks[track].steps[step].velocity =
@@ -155,6 +171,10 @@ class StepSequencer {
           else
             stop();
           return true;
+        case MidiControlMessage::SequencerTrackMute:
+          for (uint8_t track = 0; track < TRACK_COUNT; track++)
+            setTrackMuted(track, (value & (1 << track)) != 0);
+          return true;
         default:
           return false;
       }
@@ -193,6 +213,10 @@ class StepSequencer {
 
     bool isRunning() const {
       return running;
+    }
+
+    bool isTrackMuted(uint8_t track) const {
+      return track < TRACK_COUNT && tracks[track].muted;
     }
 
     uint16_t tempoBpm() const {

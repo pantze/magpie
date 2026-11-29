@@ -28,6 +28,7 @@ enum MidiControlMessage : uint8_t {
   SequencerRecord       = 118,
   DumpPatches           = 119,
   SequencerPlayStop     = 120,
+  SequencerTrackMute    = 121,
 
   // Settings
   OscMix                = 15,

@@ -73,6 +73,7 @@ zero-based; track 0 maps to synth channel 1, through track 3 on channel 4.
 | 117 | Set velocity | 0–127 for the selected step; velocity 0 silences that step. |
 | 118 | Record mode | 0–63 off; 64–127 on. |
 | 120 | Play/stop | 0–63 stops and releases the sequencer; 64–127 resumes playback. |
+| 121 | Track mute mask | Bitmask of muted tracks: bit 0 mutes track 1, bit 1 track 2, bit 2 track 3, and bit 3 track 4. Value 0 unmutes all tracks. |
 
 In record mode, Note On messages on channel 16 write the note and velocity to
 the selected track. While running, the note is quantized to the next sequencer
