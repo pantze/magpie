@@ -38,14 +38,14 @@ class PolySynth {
 
     VoiceAllocator voiceAllocator;
     ControlMapper controlMapper;
-    float trackVolumes[MIDI_CHANNELS + 1];
+    float channelVolumes[MIDI_CHANNELS + 1];
 
   public:
     PolySynth()
       : voiceAllocator(voices, NUMBER_OF_VOICES),
         controlMapper(voices, NUMBER_OF_VOICES, sgtl5000_1, voiceAllocator) {
       for (int channel = 0; channel <= MIDI_CHANNELS; channel++)
-        trackVolumes[channel] = 1.0f;
+        channelVolumes[channel] = 1.0f;
     }
 
     void setup(uint8_t channel) {
@@ -55,7 +55,7 @@ class PolySynth {
       FOR_ALL_VOICES(setup());
       FOR_ALL_VOICES(setFilterCutoff(3000.0));
       for (int i = 0; i < NUMBER_OF_VOICES; i++)
-        voiceGroup1.gain(i, trackVolumes[voices[i].getChannel()]);
+        voiceGroup1.gain(i, channelVolumes[voices[i].getChannel()]);
     }
 
     void update() {
@@ -65,7 +65,7 @@ class PolySynth {
     void setMode(uint8_t value, uint8_t channel) {
       voiceAllocator.setMode(value, channel);
       for (int i = 0; i < NUMBER_OF_VOICES; i++)
-        voiceGroup1.gain(i, trackVolumes[voices[i].getChannel()]);
+        voiceGroup1.gain(i, channelVolumes[voices[i].getChannel()]);
     }
 
     bool channelActive(uint8_t channel) {
@@ -80,19 +80,19 @@ class PolySynth {
       voiceAllocator.releaseVoice(voice);
     }
 
-    void setTrackVolume(uint8_t channel, float volume) {
+    void setChannelVolume(uint8_t channel, float volume) {
       if (channel < 1 || channel > MIDI_CHANNELS)
         return;
 
-      trackVolumes[channel] = volume;
+      channelVolumes[channel] = volume;
       for (int i = 0; i < NUMBER_OF_VOICES; i++) {
         if (voices[i].getChannel() == channel)
           voiceGroup1.gain(i, volume);
       }
     }
 
-    float getTrackVolume(uint8_t channel) const {
-      return channel >= 1 && channel <= MIDI_CHANNELS ? trackVolumes[channel] : 0.0f;
+    float getChannelVolume(uint8_t channel) const {
+      return channel >= 1 && channel <= MIDI_CHANNELS ? channelVolumes[channel] : 0.0f;
     }
 
     void setPulseDuration(float value) {

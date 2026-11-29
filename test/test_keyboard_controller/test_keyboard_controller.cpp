@@ -134,8 +134,8 @@ void test_sequencer_track_volume_cc_targets_selected_track(void) {
   sequencer.handleEditorControlChange(MidiControlMessage::SequencerTrackSelect, 2);
   TEST_ASSERT_TRUE(sequencer.handleEditorControlChange(MidiControlMessage::SequencerTrackVolume, 64));
 
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, 64.0f / 127.0f, synth.getTrackVolume(3));
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.0f, synth.getTrackVolume(1));
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 64.0f / 127.0f, synth.getChannelVolume(3));
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.0f, synth.getChannelVolume(1));
 }
 
 void test_sequencer_records_note_to_next_step(void) {
