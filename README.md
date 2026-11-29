@@ -66,6 +66,7 @@ zero-based; track 0 maps to synth channel 1, through track 3 on channel 4.
 
 | CC | Function | Values / behavior |
 | ---: | --- | --- |
+| 110 | Set selected track volume | Normalized track output level, 0–127. |
 | 111 | Sequencer tempo | Channel 16 only. Maps CC 0–127 linearly to 40–240 BPM. |
 | 114 | Select track | 0–3. |
 | 115 | Select step | 0–15. |

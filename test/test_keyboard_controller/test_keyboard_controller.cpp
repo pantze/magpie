@@ -127,6 +127,17 @@ void test_sequencer_cc_edits_selected_step(void) {
   TEST_ASSERT_EQUAL_UINT8(0, sequencer.stepNote(2, 7));
 }
 
+void test_sequencer_track_volume_cc_targets_selected_track(void) {
+  synth.setMode(PolyModes::Multi8, 1);
+  StepSequencer sequencer(synth, 1);
+
+  sequencer.handleEditorControlChange(MidiControlMessage::SequencerTrackSelect, 2);
+  TEST_ASSERT_TRUE(sequencer.handleEditorControlChange(MidiControlMessage::SequencerTrackVolume, 64));
+
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 64.0f / 127.0f, synth.getTrackVolume(3));
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 1.0f, synth.getTrackVolume(1));
+}
+
 void test_sequencer_records_note_to_next_step(void) {
   synth.setMode(PolyModes::Multi8, 1);
   StepSequencer sequencer(synth, 1);
@@ -186,6 +197,7 @@ void setup(void) {
   RUN_TEST(test_mono_mode_replaces_oldest_playing_key);
   RUN_TEST(test_sequencer_advances_four_tracks_on_internal_tempo);
   RUN_TEST(test_sequencer_cc_edits_selected_step);
+  RUN_TEST(test_sequencer_track_volume_cc_targets_selected_track);
   RUN_TEST(test_sequencer_records_note_to_next_step);
   RUN_TEST(test_sequencer_tempo_cc_changes_step_duration);
   UNITY_END();

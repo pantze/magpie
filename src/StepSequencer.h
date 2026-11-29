@@ -148,6 +148,9 @@ class StepSequencer {
           bpm = MIN_BPM +
             (static_cast<uint32_t>(value) * (MAX_BPM - MIN_BPM) + 63) / 127;
           return true;
+        case MidiControlMessage::SequencerTrackVolume:
+          synth.setTrackVolume(tracks[selectedTrack].channel, value / 127.0f);
+          return true;
         case MidiControlMessage::SequencerTrackSelect:
           if (value < TRACK_COUNT)
             selectedTrack = value;
