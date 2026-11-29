@@ -139,8 +139,7 @@ const char* PatchSettingsT[NUM_PATCH_SETTINGS] = {
 enum PolyModes : uint8_t {
   Mono          = 0,
   Poly8         = 1,
-  Multi8        = 2,
-  Multi3p5      = 3
+  Multi8        = 2
 };
 
 enum LfoModes : uint8_t {

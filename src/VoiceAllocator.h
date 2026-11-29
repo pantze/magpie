@@ -43,18 +43,6 @@ class VoiceAllocator {
             channelVoiceLimit[channel + i] = 1;
           }
           break;
-
-        case PolyModes::Multi3p5:
-          // Assign three voices to the base channel and one to the next.
-          voices[0].setChannel(channel);
-          voices[1].setChannel(channel);
-          voices[2].setChannel(channel);
-          channelVoiceLimit[channel] = 3;
-          for (int i = 3; i < voiceCount; i++) {
-            voices[i].setChannel(channel + (i - 2));
-            channelVoiceLimit[channel + (i - 2)] = 1;
-          }
-          break;
       }
     }
 
