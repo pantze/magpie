@@ -59,6 +59,11 @@ void test_out_of_range_notes_are_ignored(void) {
   TEST_ASSERT_NOT_NULL_MESSAGE(availableVoice, "Out-of-range notes must not allocate a voice");
 }
 
+void test_allocate_voice_rejects_invalid_channels(void) {
+  TEST_ASSERT_NULL(synth.allocateVoice(0));
+  TEST_ASSERT_NULL(synth.allocateVoice(MIDI_CHANNELS + 1));
+}
+
 void test_mono_mode_replaces_oldest_playing_key(void) {
   resetKeyboard();
   synth.setMode(PolyModes::Mono, 1);
@@ -77,6 +82,28 @@ void test_mono_mode_replaces_oldest_playing_key(void) {
   keyboard->handleNoteOff(1, 60, 0);
   voice = synth.allocateVoice(1);
   TEST_ASSERT_NOT_NULL_MESSAGE(voice, "Releasing the older held key should free the voice");
+}
+
+void test_multi3p5_mode_allocates_three_voices_and_one_voice(void) {
+  synth.setMode(PolyModes::Multi8, 1);
+  synth.setMode(PolyModes::Multi3p5, 1);
+  Voice* allocated[4];
+
+  for (int i = 0; i < 3; i++) {
+    allocated[i] = synth.allocateVoice(1);
+    TEST_ASSERT_NOT_NULL(allocated[i]);
+    allocated[i]->PlayNote(static_cast<uint8_t>(60 + i), 100);
+  }
+  TEST_ASSERT_NULL(synth.allocateVoice(1));
+
+  allocated[3] = synth.allocateVoice(2);
+  TEST_ASSERT_NOT_NULL(allocated[3]);
+  allocated[3]->PlayNote(64, 100);
+  TEST_ASSERT_NULL(synth.allocateVoice(2));
+  TEST_ASSERT_FALSE(synth.channelActive(3));
+
+  for (int i = 0; i < 4; i++)
+    synth.releaseVoice(allocated[i]);
 }
 
 void test_sequencer_advances_four_tracks_on_internal_tempo(void) {
@@ -194,7 +221,9 @@ void setup(void) {
   RUN_TEST(test_handle_note_on_plays_valid_note);
   RUN_TEST(test_handle_note_off_stops_playing_note);
   RUN_TEST(test_out_of_range_notes_are_ignored);
+  RUN_TEST(test_allocate_voice_rejects_invalid_channels);
   RUN_TEST(test_mono_mode_replaces_oldest_playing_key);
+  RUN_TEST(test_multi3p5_mode_allocates_three_voices_and_one_voice);
   RUN_TEST(test_sequencer_advances_four_tracks_on_internal_tempo);
   RUN_TEST(test_sequencer_cc_edits_selected_step);
   RUN_TEST(test_sequencer_track_volume_cc_targets_selected_track);

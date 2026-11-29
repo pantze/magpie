@@ -22,6 +22,7 @@ class VoiceAllocator {
 
       switch (mode) {
         case PolyModes::Mono:
+          // Use one voice on the base channel and disable the others.
           voices[0].setChannel(channel);
           channelVoiceLimit[channel] = 1;
           for (int i = 1; i < voiceCount; i++)
@@ -29,12 +30,14 @@ class VoiceAllocator {
           break;
 
         case PolyModes::Poly8:
+          // Put every voice on the base channel for polyphony.
           channelVoiceLimit[channel] = voiceCount;
           for (int i = 0; i < voiceCount; i++)
             voices[i].setChannel(channel);
           break;
 
         case PolyModes::Multi8:
+          // Assign one voice to each consecutive channel.
           for (int i = 0; i < voiceCount; i++) {
             voices[i].setChannel(channel + i);
             channelVoiceLimit[channel + i] = 1;
@@ -42,9 +45,10 @@ class VoiceAllocator {
           break;
 
         case PolyModes::Multi3p5:
+          // Assign three voices to the base channel and one to the next.
           voices[0].setChannel(channel);
           voices[1].setChannel(channel);
-          voices[3].setChannel(channel);
+          voices[2].setChannel(channel);
           channelVoiceLimit[channel] = 3;
           for (int i = 3; i < voiceCount; i++) {
             voices[i].setChannel(channel + (i - 2));
@@ -62,10 +66,22 @@ class VoiceAllocator {
     }
 
     Voice* allocateVoice(uint8_t channel) {
-      Voice* nextAvailableVoice = NULL;
-      int activeVoices = 0;
-      int maxVoices = glideSwitch[channel] ? 1 : channelVoiceLimit[channel];
+      if (channel < 1 || channel > MIDI_CHANNELS) {
+        TRACE1("(Ch:%d) *** Invalid channel for voice allocation\n", channel);
+        return NULL;
+      }
 
+      if (channelVoiceLimit[channel] == 0) {
+        TRACE1("(Ch:%d) *** No voices configured for channel\n", channel);
+        return NULL;
+      }
+
+      // Glide makes a channel monophonic; otherwise use the mode's voice limit.
+      const int maxVoices = glideSwitch[channel] ? 1 : channelVoiceLimit[channel];
+      Voice* availableVoice = NULL;
+      int activeVoices = 0;
+
+      // Count active voices and keep an idle voice available for allocation.
       for (int i = 0; i < voiceCount; i++) {
         if (voices[i].getChannel() != channel)
           continue;
@@ -73,16 +89,16 @@ class VoiceAllocator {
         if (voices[i].isPlaying())
           activeVoices++;
         else
-          nextAvailableVoice = &voices[i];
+          availableVoice = &voices[i];
       }
 
-      if (activeVoices < maxVoices && nextAvailableVoice != NULL) {
-        nextAvailableVoice->setChannel(channel);
-        return nextAvailableVoice;
+      if (activeVoices >= maxVoices || availableVoice == NULL) {
+        TRACE1("(Ch:%d) *** No available voices for channel\n", channel);
+        return NULL;
       }
 
-      TRACE1("(Ch:%d) *** No available voices for channel\n", channel);
-      return NULL;
+      availableVoice->setChannel(channel);
+      return availableVoice;
     }
 
     void releaseVoice(Voice* voice) {
