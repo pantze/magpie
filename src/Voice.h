@@ -1,7 +1,6 @@
 #pragma once
 #include <Audio.h>
 #include "Globals.h"
-#include "AnalyzeLfoPeak.h"
 
 class Voice {
   public:
@@ -17,7 +16,6 @@ class Voice {
     AudioSynthWaveformDc        dcPitchEnvelope;
     AudioSynthWaveform          pitchLfo;
     AudioEffectEnvelope         pitchEnvelope;
-    AnalyzeLfoPeak              lfoFreqIndicator;
 
     // Mixer 
     AudioSynthNoisePink         noise;
@@ -26,7 +24,6 @@ class Voice {
     AudioMixer4                 oscMixer;
 
     // Filter
-    //AudioFilterStateVariable  filter;
     AudioFilterLadder           filter;
     AudioMixer4                 filterFreqControl;
     AudioSynthWaveformDc        dcFilterEnvelope;
@@ -39,7 +36,7 @@ class Voice {
     AudioEffectEnvelope         ampEnvelope;
     AudioAmplifier              velocityControl;
 
-    AudioConnection connections[25] = {
+    AudioConnection connections[24] = {
       {dcNoteFreq, 0, oscFreqControl1, 0},
       {dcNoteFreq, 0, oscFreqControl2, 0},
 
@@ -52,7 +49,6 @@ class Voice {
 
       {pitchLfo, 0, oscFreqControl1, 3},
       {pitchLfo, 0, oscFreqControl2, 3},
-      {pitchLfo, 0, lfoFreqIndicator, 0},
 
       {oscFreqControl1, 0, osc1, 0},
       {oscFreqControl2, 0, osc2, 0},
@@ -92,7 +88,6 @@ class Voice {
     GlideType glideType = GlideType::LinearConstantTime;
     uint8_t lastPlayedNote = 0;
     unsigned long lastUpdate;
-    float prevLfoValue = 0;
 
     void setWaveform(AudioSynthWaveformModulated& wf, byte type) {
       uint8_t waveform;
@@ -236,16 +231,6 @@ class Voice {
 
       if (millis() - lastUpdate < 500)
         return;
-
-      if (lfoFreqIndicator.available()) {
-        float lfoValue = lfoFreqIndicator.read();
-        TRACE1("LFO value = ", lfoValue);
-        if (lfoValue < prevLfoValue) {
-          TRACE("**** LFO Peak ****")
-        }
-
-        prevLfoValue = lfoValue;
-      }
 
       lastUpdate = millis();
     }

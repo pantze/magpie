@@ -42,7 +42,6 @@ flowchart LR
     ampEnv --> velocity["Velocity gain"]
     velocity --> voiceOut["Voice output"]
 
-    pitchLfo -->|"also"| lfoMonitor["LFO peak monitor"]
   end
 
   voiceOut -->|"four voice outputs"| voiceMixer["Voice mixer"]

@@ -12,7 +12,6 @@ AudioSynthWaveformDc     dcOscTune2;            //xy=264,237.50001525878906
 AudioSynthWaveformDc     dcNoteFreq;            //xy=266.25,106.25001525878906
 AudioSynthWaveform       pitchLfo;      //xy=274.5,382
 AudioSynthWaveformDc     dcFilterEnvelope;            //xy=412.6785659790039,478.5714383125305
-AudioAnalyzePeak         lfoFreqIndicator;          //xy=555,396
 AudioMixer4              oscFreqControl1;         //xy=565.7500038146973,170.7500343322754
 AudioMixer4              oscFreqControl2;         //xy=566.2500038146973,261.0000190734863
 AudioSynthWaveformDc     dcPulseWidth;            //xy=575.25,336.5000305175781
@@ -37,7 +36,6 @@ AudioConnection          patchCord6(dcNoteFreq, 0, oscFreqControl1, 0);
 AudioConnection          patchCord7(dcNoteFreq, 0, oscFreqControl2, 0);
 AudioConnection          patchCord8(pitchLfo, 0, oscFreqControl1, 3);
 AudioConnection          patchCord9(pitchLfo, 0, oscFreqControl2, 3);
-AudioConnection          patchCord10(pitchLfo, lfoFreqIndicator);
 AudioConnection          patchCord11(dcFilterEnvelope, filterEnvelope);
 AudioConnection          patchCord12(oscFreqControl1, 0, osc1, 0);
 AudioConnection          patchCord13(oscFreqControl2, 0, osc2, 0);
