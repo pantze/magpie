@@ -81,6 +81,7 @@ class Voice {
     uint8_t channel = 1;
     uint8_t currentNote = 0;
     bool lfoMidiSynch = false;
+    // Measured interval between incoming MIDI Clock pulses, in milliseconds.
     float midiPulseDuration = 20.75;
     uint8_t lfoMidiSynchDivision = 0;
 
@@ -257,6 +258,7 @@ class Voice {
       setLfoFrequency(frequency);
     }
 
+    // Updates the MIDI Clock pulse interval and recalculates the synced LFO rate.
     void setMidiPulseDuration(float value) {
       midiPulseDuration = value;
       updateLfo();
