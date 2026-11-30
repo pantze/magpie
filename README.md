@@ -127,9 +127,8 @@ tracks advance together every sixteenth note.
 | Message | Behavior |
 | --- | --- |
 | Control Change 113, channel 16 | Reports the active sequencer step as a zero-based value, 0–15. Sent at startup and when the step changes. |
-| Control Changes 114–117, channel 16 | Report the track, written step, note, and velocity of a newly recorded step; a final CC 115 reports the next selected step. |
+| Control Changes 114–117, channel 16 | After a Note On is recorded, report the track (114), written step (115), note (116), and velocity (117). They are sent in that order, followed by a second CC 115 containing the next selected step. |
 | Control Change messages | Patch settings are sent when a patch is loaded, on that patch's channel. |
-| Control Change 0, value 0 | An extra empty patch slot is currently emitted when a patch loads. |
 
 In Pure Data, receive the step indicator with `ctlin 113 16`; add 1 to display
 steps numbered 1–16. CC 113 is the playhead; CCs 114–117 are edit commands on
