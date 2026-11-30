@@ -2,6 +2,64 @@
 
 Teensy 4.1 polyphonic synthesizer with a four-track, 16-step internal sequencer.
 
+## Audio path
+
+Each `Voice` builds its graph from Teensy Audio Library `AudioConnection`s.
+The diagram shows the per-voice signal and modulation paths, followed by the
+shared output routing:
+
+```mermaid
+flowchart LR
+  subgraph Voice["Per voice (repeated four times)"]
+    note["Note pitch DC"] -->|"input 0"| osc1Freq["Oscillator 1 frequency mixer"]
+    tune1["Oscillator 1 tune DC"] -->|"input 1"| osc1Freq
+    pitchEnv["Pitch envelope"] -->|"input 2"| osc1Freq
+    pitchLfo["Pitch LFO"] -->|"input 3"| osc1Freq
+    osc1Freq -->|"frequency"| osc1["Oscillator 1"]
+
+    note -->|"input 0"| osc2Freq["Oscillator 2 frequency mixer"]
+    tune2["Oscillator 2 tune DC"] -->|"input 1"| osc2Freq
+    pitchEnv -->|"input 2"| osc2Freq
+    pitchLfo -->|"input 3"| osc2Freq
+    osc2Freq -->|"frequency"| osc2["Oscillator 2"]
+    pulse["Pulse width DC"] -->|"input 1"| osc1
+    pulse -->|"input 1"| osc2
+
+    osc1 -->|"input 0"| oscMix["Oscillator / noise mixer"]
+    osc2 -->|"input 1"| oscMix
+    noise["Pink noise"] -->|"input 3"| oscMix
+
+    filterEnvSrc["Filter envelope DC"] --> filterEnv["Filter envelope"]
+    filterEnv -->|"input 0"| cutoffMix["Filter frequency mixer"]
+    cutoff["Base filter cutoff DC"] -->|"input 1"| cutoffMix
+    cutoffLfo["Cutoff LFO"] -->|"input 2"| cutoffMix
+
+    oscMix -->|"audio, input 0"| filter["Ladder filter"]
+    cutoffMix -->|"cutoff, input 1"| filter
+    resonanceLfo["Resonance LFO"] -->|"resonance, input 2"| filter
+
+    filter --> ampEnv["Amp envelope"]
+    ampEnv --> velocity["Velocity gain"]
+    velocity --> voiceOut["Voice output"]
+
+    pitchLfo -->|"also"| lfoMonitor["LFO peak monitor"]
+  end
+
+  voiceOut -->|"four voice outputs"| voiceMixer["Voice mixer"]
+  voiceMixer -->|"input 0"| outputMixer["Output mixer"]
+  unused["Voice group 2 (no voice connections)"] -->|"input 1"| outputMixer
+  outputMixer --> i2s["I2S audio output (left and right)"]
+```
+
+The frequency mixers combine note pitch with tuning, pitch-envelope, and
+pitch-LFO signals. The filter frequency mixer combines the base cutoff,
+filter-envelope, and cutoff-LFO signals. The resonance LFO feeds the filter's
+resonance input directly. CCs control the LFO waveform, frequency, and
+modulation depths; the graph itself is wired during `Voice` construction and
+is not rebuilt when those settings change. Only `voiceMixer` is currently fed
+by the four voices; the `Voice group 2` input is connected to the output mixer
+but has no voice connections.
+
 ## MIDI
 
 The synth receives MIDI from both the DIN input (`Serial1`) and USB MIDI. MIDI
