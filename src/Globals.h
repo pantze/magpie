@@ -21,7 +21,7 @@ enum MidiControlMessage : uint8_t {
   GlideSwitch           = 65,  // 0-63 off; 64-127 on.
   GlideTypeControl      = 92,  // 0-63 LCR; 64-127 LCT.
   Volume                = 7,   // 0-127 master volume.
-  PolyMode              = 90,  // Reserved: 0 Mono; 1 Poly8; 2 Multi8. Not handled by CC input.
+  PolyMode              = 90,  // 0 Mono; 1 Poly8; 2 Multi8.
 
   // Sequencer controls (project-specific, primarily used on channel 16).
   SequencerStepSkip     = 109, // 0-63 keep step; 64-127 clear and advance.

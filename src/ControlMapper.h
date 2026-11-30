@@ -239,6 +239,12 @@ class ControlMapper {
         return;
       }
 
+      if (control == MidiControlMessage::PolyMode) {
+        if (value <= PolyModes::Multi8)
+          voiceAllocator.setMode(value, channel);
+        return;
+      }
+
       if (handleEnvelopeControlChange(channel, control, normalizedValue))
         return;
       if (handleLfoControlChange(channel, control, value, normalizedValue))

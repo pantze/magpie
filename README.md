@@ -55,6 +55,7 @@ Volume controls the audio output.
 | 76 | LFO waveform | Scaled to 0–2: sine, triangle, pulse. |
 | 86 | LFO MIDI-sync division | Scaled to 0–20. |
 | 87 | LFO MIDI sync | Values 0–63 off; 64–127 on. |
+| 90 | Poly mode | `0` selects Mono, `1` selects Poly8, and `2` selects Multi8. Active voices are released when the mode changes. |
 | 92 | Glide type | 0–63 selects Linear Constant Rate (longer intervals glide longer); 64–127 selects Linear Constant Time (all intervals take the same time). Defaults to LCT. |
 | 112 | LFO-to-oscillator-2 modulation | Received, but the voice setter is currently unimplemented. |
 | 119 | Dump patches | Prints patch data to the serial console; it is not a MIDI dump. |
@@ -104,8 +105,8 @@ the next selected step.
 Pattern persistence is not stored on the device; a Pure Data patch can restore
 its pattern by sending the step-selection, note, and velocity CCs.
 
-CC 75 (LFO mode), CC 82 (LFO key trigger), and CC 90 (poly mode) are defined
-in the source but currently have no control-change behavior.
+CC 75 (LFO mode) and CC 82 (LFO key trigger) are defined in the source but
+currently have no control-change behavior.
 
 ### MIDI transport and clock
 

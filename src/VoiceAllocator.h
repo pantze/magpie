@@ -17,6 +17,20 @@ class VoiceAllocator {
     }
 
     void setMode(uint8_t mode, uint8_t channel) {
+      if (channel < 1 || channel > MIDI_CHANNELS ||
+          (mode != PolyModes::Mono &&
+           mode != PolyModes::Poly8 &&
+           mode != PolyModes::Multi8))
+        return;
+      if (mode == PolyModes::Multi8 &&
+          channel + voiceCount - 1 > MIDI_CHANNELS)
+        return;
+
+      for (int i = 0; i < voiceCount; i++) {
+        if (voices[i].isPlaying())
+          voices[i].StopPlaying();
+      }
+
       for (int i = 1; i <= MIDI_CHANNELS; i++)
         channelVoiceLimit[i] = 0;
 
