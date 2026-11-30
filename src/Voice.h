@@ -37,6 +37,7 @@ class Voice {
 
     // Amp
     AudioEffectEnvelope         ampEnvelope;
+    AudioAmplifier              velocityControl;
 
     AudioConnection connections[25] = {
       {dcNoteFreq, 0, oscFreqControl1, 0},
@@ -73,6 +74,7 @@ class Voice {
       {filter, 0, ampEnvelope, 0}      
     };
 
+    AudioConnection velocityConnection;
     AudioConnection patchCable;
 
     int voiceId;
@@ -86,6 +88,8 @@ class Voice {
     float noiseMix = 0.0;
     float glide = 0;
     bool glideEngage = false;
+    GlideType glideType = GlideType::LinearConstantTime;
+    uint8_t lastPlayedNote = 0;
     unsigned long lastUpdate;
     float prevLfoValue = 0;
 
@@ -116,7 +120,8 @@ class Voice {
 
   public:
     Voice(int id, AudioMixer4& mixer, int pos) : 
-      patchCable(ampEnvelope, 0, mixer, pos),
+      velocityConnection(ampEnvelope, velocityControl),
+      patchCable(velocityControl, 0, mixer, pos),
       voiceId(id) {
     }
 
@@ -170,6 +175,7 @@ class Voice {
       ampEnvelope.decay(0.0);
       ampEnvelope.sustain(1.0);
       ampEnvelope.release(500);
+      velocityControl.gain(1.0);
    }
 
     int id() {
@@ -188,13 +194,28 @@ class Voice {
       return currentNote != 0;
     }
 
+    float glideDurationMs(uint8_t fromNote, uint8_t toNote) const {
+      if (!glideEngage || fromNote == 0 || fromNote == toNote)
+        return 1.0f;
+
+      const uint8_t interval = fromNote > toNote
+        ? fromNote - toNote
+        : toNote - fromNote;
+      const float intervalScale = glideType == GlideType::LinearConstantRate
+        ? interval / 127.0f
+        : 1.0f;
+      return 1.0f + glide * MAX_GLIDE_TIME * intervalScale;
+    }
+
     void PlayNote(byte note, byte velocity) {
       currentNote = note;
+      velocityControl.gain((float)velocity / 127.0f);
 
-      float duration = 1.0 + (float)glideEngage * glide * MAX_GLIDE_TIME;
+      const float duration = glideDurationMs(lastPlayedNote, note);
       float level = ((float)note /*+ 12 * transpose*/) * HALFTONE_TO_DC;
 
       dcNoteFreq.amplitude(level, duration);
+      lastPlayedNote = note;
 
       pitchEnvelope.noteOn();
       filterEnvelope.noteOn();
@@ -387,5 +408,7 @@ class Voice {
     }
 
     void setGlideType(uint8_t value) {
+      if (value <= GlideType::LinearConstantTime)
+        glideType = static_cast<GlideType>(value);
     }
 };

@@ -208,8 +208,10 @@ class ControlMapper {
           TRACE2("(Ch:%d) CC-GlideSwitch: %d\n", channel, rawValue);
           voiceAllocator.setGlideSwitch(channel, rawValue == 1);
           break;
-        case MidiControlMessage::GlideType:
-          rawValue = rawValue / 42.33;
+        case MidiControlMessage::GlideTypeControl:
+          rawValue = rawValue >= 64
+            ? GlideType::LinearConstantTime
+            : GlideType::LinearConstantRate;
           applyToChannel(channel, &Voice::setGlideType, rawValue);
           TRACE2("(Ch:%d) CC-GlideType: %d\n", channel, rawValue);
           break;
@@ -234,6 +236,12 @@ class ControlMapper {
       if (control == MidiControlMessage::Volume) {
         audioControl.volume(normalizedValue);
         TRACE2("(Ch:%d) CC-Volume: %f\n", channel, normalizedValue);
+        return;
+      }
+
+      if (control == MidiControlMessage::PolyMode) {
+        if (value <= PolyModes::Multi8)
+          voiceAllocator.setMode(value, channel);
         return;
       }
 

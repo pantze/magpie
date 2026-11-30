@@ -5,14 +5,20 @@
 #include "KeyboardController.h"
 #include "PolySynth.h"
 #include "PatchManager.h"
+#include "StepSequencer.h"
 
 #define MIDI_PORT1_NAME {'M', 'K', 'V', '0' ,'1' ,' ' ,' ' ,' '}
 #define MIDI_PORT1_NAME_LEN 8
+
+const byte SEQUENCER_STEP_CC = 113;
+const byte SEQUENCER_FEEDBACK_CHANNEL = 16;
 
 MIDI_CREATE_INSTANCE(HardwareSerial, Serial1, MIDI);
 PolySynth synth;
 KeyboardController keyboard(synth);
 PatchManager patchMgr;
+StepSequencer sequencer(synth, global.channel);
+byte lastReportedStep = 0xFF;
 
 unsigned long pulseStart = 0;
 unsigned long pulseCounter = 0;
@@ -49,8 +55,9 @@ void setup() {
 
   AudioNoInterrupts();
   synth.setup(global.channel);
-  synth.setMode(PolyModes::Poly8, global.channel);
+  synth.setMode(PolyModes::Multi8, global.channel);
   AudioInterrupts();
+  synth.setPulseDuration(sequencer.midiClockPulseDurationMs());
 
   TRACE("\n");
   TRACE("---------------------------\n");
@@ -63,12 +70,21 @@ void setup() {
     TRACE2("Ch:%d %s\n", i, synth.channelActive(i) ? "Active" : "");
   }
 
-  patchMgr.loadProgramSettings(global.channel, 0, & synth);
+  for (uint8_t track = 0; track < 4; track++)
+    patchMgr.loadProgramSettings(global.channel + track, 0, & synth);
+
+  sequencer.start(micros());
 }
 
 void loop() {
   MIDI.read();
   usbMIDI.read();
+  sequencer.update(micros());
+  byte currentStep = sequencer.currentStepIndex();
+  if (currentStep != lastReportedStep) {
+    usbMIDI.sendControlChange(SEQUENCER_STEP_CC, currentStep, SEQUENCER_FEEDBACK_CHANNEL);
+    lastReportedStep = currentStep;
+  }
   synth.update();
 
   counter++;
@@ -103,16 +119,32 @@ void handleClock() {
 void handleStart() {
   pulseStart = micros();
   pulseCounter = 0;
+  sequencer.start(pulseStart);
   //TRACE("MIDI-Start\n");
 }
 void handleContinue() {
-  //TRACE("MIDI-Continue\n");
+  sequencer.resume(micros());
 }
 void handleStop() {
-  //TRACE("MIDI-Stop\n");
+  sequencer.stop();
 }
 
 void handleNoteOn(byte channel, byte note, byte velocity) {
+  const uint8_t recordedTrack = sequencer.selectedTrackIndex();
+  const uint8_t recordedStep = sequencer.selectedStepIndex();
+  if (sequencer.recordNote(note, velocity)) {
+    usbMIDI.sendControlChange(MidiControlMessage::SequencerTrackSelect,
+      recordedTrack, SEQUENCER_FEEDBACK_CHANNEL);
+    usbMIDI.sendControlChange(MidiControlMessage::SequencerStepSelect,
+      recordedStep, SEQUENCER_FEEDBACK_CHANNEL);
+    usbMIDI.sendControlChange(MidiControlMessage::SequencerNote,
+      note, SEQUENCER_FEEDBACK_CHANNEL);
+    usbMIDI.sendControlChange(MidiControlMessage::SequencerVelocity,
+      velocity, SEQUENCER_FEEDBACK_CHANNEL);
+    usbMIDI.sendControlChange(MidiControlMessage::SequencerStepSelect,
+      sequencer.selectedStepIndex(), SEQUENCER_FEEDBACK_CHANNEL);
+  }
+
   if (!synth.channelActive(channel))
     return;
 
@@ -141,6 +173,10 @@ void handleProgramChange(byte channel, byte program) {
 }
 
 void handleControlChange(byte channel, byte control, byte value) {
+  if (channel == SEQUENCER_FEEDBACK_CHANNEL &&
+      sequencer.handleEditorControlChange(control, value, micros()))
+    return;
+
   if (!synth.channelActive(channel))
     return;
 
