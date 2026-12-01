@@ -1,6 +1,7 @@
 #pragma once
 #include <Audio.h>
 #include "Globals.h"
+#include "VoiceLfo.h"
 
 class Voice {
   public:
@@ -14,7 +15,7 @@ class Voice {
 
     // Pitch mod
     AudioSynthWaveformDc        dcPitchEnvelope;
-    AudioSynthWaveform          pitchLfo;
+    VoiceLfo                    pitchLfo;
     AudioEffectEnvelope         pitchEnvelope;
 
     // Mixer 
@@ -29,8 +30,8 @@ class Voice {
     AudioSynthWaveformDc        dcFilterEnvelope;
     AudioEffectEnvelope         filterEnvelope;
     AudioSynthWaveformDc        dcFilterFreq;
-    AudioSynthWaveform          cutoffLfo;
-    AudioSynthWaveform          resonanceLfo;
+    VoiceLfo                    cutoffLfo;
+    VoiceLfo                    resonanceLfo;
 
     // Amp
     AudioEffectEnvelope         ampEnvelope;
@@ -77,9 +78,12 @@ class Voice {
     uint8_t channel = 1;
     uint8_t currentNote = 0;
     bool lfoMidiSynch = false;
+    bool lfoKeyTrigger = false;
     // Measured interval between incoming MIDI Clock pulses, in milliseconds.
     float midiPulseDuration = 20.75;
     uint8_t lfoMidiSynchDivision = 0;
+    uint8_t lfoShape = 0;
+    LfoModes lfoMode = LfoModes::Free;
 
     float oscMix = 0.5;
     float noiseMix = 0.0;
@@ -137,17 +141,20 @@ class Voice {
 
       noise.amplitude(1.0);
 
-      pitchLfo.amplitude(0.0);
-      pitchLfo.begin(WAVEFORM_SINE);
-      pitchLfo.frequency(0.0);
+      pitchLfo.setMode(lfoMode);
+      pitchLfo.setWaveform(lfoShape);
+      pitchLfo.setAmplitude(0.0);
+      pitchLfo.setFrequency(0.0);
 
-      cutoffLfo.begin(WAVEFORM_SINE);
-      cutoffLfo.amplitude(0.0);
-      cutoffLfo.frequency(0.0);
+      cutoffLfo.setMode(lfoMode);
+      cutoffLfo.setWaveform(lfoShape);
+      cutoffLfo.setAmplitude(0.0);
+      cutoffLfo.setFrequency(0.0);
 
-      resonanceLfo.begin(WAVEFORM_SINE);
-      resonanceLfo.amplitude(0.0);
-      resonanceLfo.frequency(0.0);
+      resonanceLfo.setMode(lfoMode);
+      resonanceLfo.setWaveform(lfoShape);
+      resonanceLfo.setAmplitude(0.0);
+      resonanceLfo.setFrequency(0.0);
 
       filterFreqControl.gain(0, 1.0);
       filterFreqControl.gain(1, 1.0);
@@ -209,6 +216,14 @@ class Voice {
 
       const float duration = glideDurationMs(lastPlayedNote, note);
       float level = ((float)note /*+ 12 * transpose*/) * HALFTONE_TO_DC;
+
+      if (lfoKeyTrigger) {
+        AudioNoInterrupts();
+        pitchLfo.resetPhase();
+        cutoffLfo.resetPhase();
+        resonanceLfo.resetPhase();
+        AudioInterrupts();
+      }
 
       dcNoteFreq.amplitude(level, duration);
       lastPlayedNote = note;
@@ -341,36 +356,45 @@ class Voice {
     }
 
     void setLfoShape(uint8_t value) {
-      uint8_t waveform = WAVEFORM_SINE;
+      if (value > 2)
+        return;
 
-      switch (value)
-      {
-        case 0: waveform = WAVEFORM_SINE; break;
-        case 1: waveform = WAVEFORM_TRIANGLE; break;
-        case 2: waveform = WAVEFORM_PULSE; break;
-      }
+      lfoShape = value;
+      pitchLfo.setWaveform(value);
+      cutoffLfo.setWaveform(value);
+      resonanceLfo.setWaveform(value);
+    }
 
-      pitchLfo.begin(waveform);
-      cutoffLfo.begin(waveform);
-      resonanceLfo.begin(waveform);
+    void setLfoMode(uint8_t value) {
+      if (value > LfoModes::Down)
+        return;
+
+      lfoMode = static_cast<LfoModes>(value);
+      pitchLfo.setMode(lfoMode);
+      cutoffLfo.setMode(lfoMode);
+      resonanceLfo.setMode(lfoMode);
+    }
+
+    void setLfoKeyTrigger(bool value) {
+      lfoKeyTrigger = value;
     }
 
     void setLfoFrequency(float frequency) {
-      pitchLfo.frequency(frequency);
-      cutoffLfo.frequency(frequency);
-      resonanceLfo.frequency(frequency);
+      pitchLfo.setFrequency(frequency);
+      cutoffLfo.setFrequency(frequency);
+      resonanceLfo.setFrequency(frequency);
     }
 
     void setLfoPitchAmount(float depth) {
-      pitchLfo.amplitude(depth * (12 * HALFTONE_TO_DC));
+      pitchLfo.setAmplitude(depth * (12 * HALFTONE_TO_DC));
     }
 
     void setLfoCutoffAmount(float depth) {
-      cutoffLfo.amplitude(depth);
+      cutoffLfo.setAmplitude(depth);
     }
 
     void setLfoResonanceAmount(float depth) {
-      resonanceLfo.amplitude(depth);
+      resonanceLfo.setAmplitude(depth);
     }
     
     void setLfoOsc2Modulation(bool value) {

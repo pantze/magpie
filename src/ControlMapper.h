@@ -100,10 +100,17 @@ class ControlMapper {
       uint8_t value;
 
       switch (control) {
+        case MidiControlMessage::LfoMode:
+          value = rawValue * 0.023622;
+          applyToChannel(channel, &Voice::setLfoMode, value);
+          break;
         case MidiControlMessage::LfoShape:
           value = rawValue * 0.023622;
           applyToChannel(channel, &Voice::setLfoShape, value);
           TRACE2("(Ch:%d) CC-LfoShape: %d\n", channel, value);
+          break;
+        case MidiControlMessage::LfoKeyTrigger:
+          applyToChannel(channel, &Voice::setLfoKeyTrigger, rawValue >= 64);
           break;
         case MidiControlMessage::LfoMidiSynch:
           value = rawValue / 64;

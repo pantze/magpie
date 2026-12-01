@@ -109,7 +109,9 @@ Volume controls the audio output.
 | 65 | Glide switch | Values 0–63 off; 64–127 on. |
 | 70, 71 | Oscillator 1/2 waveform | Scaled to waveform 0–4: sine, triangle, sawtooth, square, pulse. |
 | 72 | Pulse width | Normalized value. |
-| 76 | LFO waveform | Scaled to 0–2: sine, triangle, pulse. |
+| 75 | LFO mode | 0–42: free-running waveform selected by CC 76; 43–84: repeating rising ramp; 85–127: repeating falling ramp. |
+| 76 | LFO waveform | Scaled to 0–2: sine, triangle, pulse. Used in Free mode. |
+| 82 | LFO key trigger | 0–63 leaves the phase running; 64–127 resets it on each Note On. |
 | 86 | LFO MIDI-sync division | Scaled to 0–20. |
 | 87 | LFO MIDI sync | Values 0–63 off; 64–127 on. |
 | 90 | Poly mode | `0` selects Mono, `1` selects Poly8, and `2` selects Multi8. Active voices are released when the mode changes. |
@@ -161,9 +163,6 @@ step), 116 (note), and 117 (velocity), all on channel 16. A final CC 115 reports
 the next selected step.
 Pattern persistence is not stored on the device; a Pure Data patch can restore
 its pattern by sending the step-selection, note, and velocity CCs.
-
-CC 75 (LFO mode) and CC 82 (LFO key trigger) are defined in the source but
-currently have no control-change behavior.
 
 ### MIDI transport and clock
 

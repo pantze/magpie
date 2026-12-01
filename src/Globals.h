@@ -67,13 +67,13 @@ enum MidiControlMessage : uint8_t {
   PitchEnvRelease       = 36,  // 0-127; 1-3001 ms.
 
   // LFO settings (project-specific).
-  LfoMode               = 75,  // Reserved: 0 Free; 1 Up; 2 Down. Not handled by CC input.
+  LfoMode               = 75,  // 0-42 free; 43-84 repeating rising ramp; 85-127 repeating falling ramp.
   LfoShape              = 76,  // 0-127; scaled to sine, triangle, or pulse.
   LfoFrequency          = 3,   // 0-127 cubic curve; 0-100 Hz.
   LfoCutoffAmount       = 12,  // 0-127 cutoff modulation amount.
   LfoPitchAmount        = 13,  // 0-127 cubic pitch modulation amount.
   LfoResonanceAmount    = 14,  // 0-127 resonance modulation amount.
-  LfoKeyTrigger         = 82,  // Reserved: 0-63 off; 64-127 on. Not handled by CC input.
+  LfoKeyTrigger         = 82,  // 0-63 free-running phase; 64-127 reset phase on Note On.
   LfoMidiSynchDivision  = 86,  // 0-127 maps to MIDI note divisions.
   LfoMidiSynch          = 87,  // 0-63 off; 64-127 on.
   LfoOsc2Modulation     = 112  // Received: 0-63 off; 64-127 on. Voice setter is not implemented.
